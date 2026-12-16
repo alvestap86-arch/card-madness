@@ -391,7 +391,7 @@
         var row = el('div', 'sd-row' + (i === 0 && g.results.last ? ' win' : ''));
         row.appendChild(el('div', 'sd-name', esc(r.name)));
         row.appendChild(el('div', 'sd-cards', r.holed
-          ? '<span class="t-green">' + r.hole + ' golpes</span>'
+          ? '<span class="t-green">' + r.hole + (r.hole === 1 ? ' golpe' : ' golpes') + '</span>'
           : '<span class="t-red">sin embocar</span>'));
         row.appendChild(el('div', 'sd-hand', '<span class="t-dim">' + (r.diff === 0 ? 'par' : (r.diff > 0 ? '+' + r.diff : r.diff)) + '</span>'));
         row.appendChild(el('div', 'sd-amt', String(r.total)));
