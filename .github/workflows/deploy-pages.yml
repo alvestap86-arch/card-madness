@@ -1,0 +1,40 @@
+# Publica SOLO el cliente (carpeta public/) en GitHub Pages.
+# Importante: GitHub Pages es hosting estatico, no puede ejecutar el servidor
+# WebSocket. Antes de usar esto, edita public/config.js y pon ahi la direccion
+# del servidor Node que hayas desplegado (Render, Fly.io, una VM...).
+name: Deploy client to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Comprobar que config.js apunta a un servidor
+        run: |
+          if ! grep -q 'POKER_SERVER = "wss\?://' public/config.js; then
+            echo "AVISO: public/config.js no define un servidor WebSocket."
+            echo "El cliente no podra conectarse. Edita public/config.js."
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4

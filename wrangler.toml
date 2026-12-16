@@ -1,0 +1,27 @@
+# Configuracion de despliegue en Cloudflare Workers.
+# El plan gratuito incluye Durable Objects con almacenamiento SQLite,
+# que es justo lo que usa este proyecto.
+
+name = "card-madness"
+main = "worker/index.js"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Los archivos de public/ se sirven como estaticos (no gastan peticiones)
+[assets]
+directory = "public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# El objeto que guarda las salas y las partidas
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# SQLite es obligatorio en el plan gratuito
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[observability]
+enabled = true

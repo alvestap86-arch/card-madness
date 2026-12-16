@@ -1,0 +1,26 @@
+{
+  "name": "card-madness",
+  "version": "1.0.0",
+  "description": "Poker multijugador online (Texas Hold'em y Cinco Cartas con descarte) con estetica pixel-art",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node test/run-tests.js",
+    "test:ws": "node test/integration.js",
+    "cf:dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.174.0"
+  }
+}

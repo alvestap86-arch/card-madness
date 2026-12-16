@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Card Madness — Cartas online con amigos</title>
+<meta name="description" content="Juegos de cartas online: Texas Hold'em, Cinco cartas con descarte, Blackjack y Solitario. Salas publicas y privadas de hasta 5 jugadores.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2315674b'/><text y='24' x='8' font-size='20' fill='%23f0a63c'>%E2%99%A0</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================================================================ INICIO -->
+<section id="screen-home" class="screen active">
+  <div class="felt"></div>
+  <div class="home-wrap">
+
+    <div class="logo">
+      <h1 aria-label="Card Madness"><span class="word"><span class="ltr" style="--i:0">C</span><span class="ltr" style="--i:1">A</span><span class="ltr" style="--i:2">R</span><span class="ltr" style="--i:3">D</span></span><span class="gap"> </span><span class="word"><span class="ltr" style="--i:5">M</span><span class="ltr" style="--i:6">A</span><span class="ltr" style="--i:7">D</span><span class="ltr" style="--i:8">N</span><span class="ltr" style="--i:9">E</span><span class="ltr" style="--i:10">S</span><span class="ltr" style="--i:11">S</span></span></h1>
+      <div class="suits"><span class="b">&spades;</span><span class="r">&hearts;</span><span class="r">&diams;</span><span class="b">&clubs;</span></div>
+      <div class="sub">POKER &middot; BLACKJACK &middot; SOLITARIO</div>
+    </div>
+
+    <div class="home-grid">
+
+      <!-- Columna izquierda: nombre + crear sala -->
+      <div class="stack">
+        <div class="panel card-box">
+          <h2>TU NOMBRE</h2>
+          <input id="inp-name" class="field" maxlength="16" placeholder="Escribe tu nombre..." autocomplete="off">
+        </div>
+
+        <div class="panel card-box">
+          <h2>CREAR SALA</h2>
+          <div class="stack">
+            <div>
+              <label class="label">NOMBRE DE LA SALA</label>
+              <input id="inp-room-name" class="field" maxlength="24" placeholder="Mesa de los viernes" autocomplete="off">
+            </div>
+            <div>
+              <label class="label">VISIBILIDAD</label>
+              <div class="toggle-group">
+                <div class="toggle on" data-vis="public">PUBLICA</div>
+                <div class="toggle" data-vis="private">PRIVADA</div>
+              </div>
+            </div>
+            <div>
+              <label class="label">JUEGO</label>
+              <div class="toggle-group">
+                <div class="toggle on blue" data-mode="holdem">HOLD'EM</div>
+                <div class="toggle" data-mode="draw">5 CARTAS</div>
+                <div class="toggle" data-mode="blackjack">BLACKJACK</div>
+              </div>
+              <div id="mode-desc" class="mode-desc" style="margin-top:9px"></div>
+            </div>
+            <button id="btn-create" class="btn btn-gold btn-wide">CREAR SALA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: salas -->
+      <div class="stack">
+        <div class="panel card-box">
+          <h2>ENTRAR CON CODIGO</h2>
+          <div class="row">
+            <input id="inp-code" class="field" maxlength="5" inputmode="numeric"
+                   placeholder="00000" style="letter-spacing:9px;text-align:center;font-size:27px">
+            <button id="btn-join-code" class="btn btn-blue" style="white-space:nowrap">ENTRAR</button>
+          </div>
+        </div>
+
+        <div class="panel card-box">
+          <div class="row" style="justify-content:space-between;margin-bottom:14px">
+            <h2 style="margin:0">SALAS DISPONIBLES</h2>
+            <button id="btn-refresh" class="btn btn-sm">ACTUALIZAR</button>
+          </div>
+          <div id="room-list" class="room-list"></div>
+        </div>
+
+        <div class="panel card-box">
+          <h2>JUGAR SOLO</h2>
+          <div style="font-size:19px;color:var(--muted);line-height:1.45;margin-bottom:14px">
+            Sin sala y sin esperar a nadie: el solitario de toda la vida.
+          </div>
+          <button id="btn-solitaire" class="btn btn-green btn-wide">SOLITARIO</button>
+        </div>
+
+        <div class="panel card-box">
+          <h2>COMO SE JUEGA</h2>
+          <div style="font-size:19px;color:var(--muted);line-height:1.45">
+            En las mesas con amigos empiezas con <span class="t-gold">1000 fichas</span> y las rondas
+            son infinitas: si te quedas sin nada puedes volver a entrar con otras 1000 o retirarte.
+            Cada turno tiene <span class="t-gold">30 segundos</span>.<br><br>
+            <span class="t-gold">Hold'em</span> y <span class="t-gold">5 cartas</span> se juegan entre
+            vosotros con ciegas de 10/20. En <span class="t-gold">Blackjack</span> todos jugais contra
+            la banca y el blackjack paga 3:2. El <span class="t-gold">Solitario</span> es para ti solo.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== SALA -->
+<section id="screen-room" class="screen">
+  <div class="felt"></div>
+  <div class="room-wrap">
+
+    <div class="panel room-main">
+      <div class="room-head">
+        <h2 id="room-title">SALA</h2>
+        <span id="room-code-chip" class="code-chip hidden" title="Pulsa para copiar">00000</span>
+        <span style="flex:1"></span>
+        <span id="room-players-count" class="room-count">0/5</span>
+        <button id="btn-leave-room" class="btn btn-sm btn-red">SALIR</button>
+      </div>
+
+      <div>
+        <label class="label">MODO DE JUEGO</label>
+        <div class="toggle-group" id="room-mode-group">
+          <div class="toggle" data-rmode="holdem">HOLD'EM</div>
+          <div class="toggle" data-rmode="draw">5 CARTAS</div>
+          <div class="toggle" data-rmode="blackjack">BLACKJACK</div>
+        </div>
+        <div id="room-mode-desc" class="mode-desc" style="margin-top:9px"></div>
+        <div id="room-mode-note" class="t-dim" style="font-size:17px"></div>
+      </div>
+
+      <div>
+        <label class="label">JUGADORES EN LA MESA</label>
+        <div id="seat-grid" class="seat-grid"></div>
+      </div>
+
+      <div id="countdown-box" class="panel-inset hidden" style="padding:14px;text-align:center">
+        <div class="pixel t-gold" style="font-size:15px" id="countdown-text">LA PARTIDA EMPIEZA EN 3...</div>
+      </div>
+
+      <div style="margin-top:auto;display:flex;gap:10px">
+        <button id="btn-ready" class="btn btn-green" style="flex:2">ESTOY LISTO</button>
+        <button id="btn-rules" class="btn" style="flex:1">REGLAS</button>
+      </div>
+    </div>
+
+    <div class="panel chat-box" id="room-chat">
+      <h3>CHAT DE LA SALA</h3>
+      <div id="chat-log" class="chat-log"></div>
+      <div class="chat-input-row">
+        <input id="chat-input" class="field" maxlength="300" placeholder="Escribe un mensaje..." autocomplete="off">
+        <button id="btn-chat-img" class="icon-btn" title="Enviar imagen">IMG</button>
+        <button id="btn-chat-send" class="icon-btn" title="Enviar">&#9654;</button>
+      </div>
+      <input type="file" id="file-img" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden">
+    </div>
+
+  </div>
+</section>
+
+<!-- ================================================================== MESA -->
+<section id="screen-game" class="screen">
+  <div class="game-wrap">
+
+    <!-- barra lateral -->
+    <aside class="sidebar">
+      <div class="sb-head" id="sb-mode">TEXAS HOLD'EM</div>
+
+      <div class="sb-block">
+        <span class="cap">BOTE</span>
+        <div class="sb-value gold" id="sb-pot">0</div>
+      </div>
+
+      <div class="hand-name-box">
+        <div class="cap pixel" style="font-size:8px;color:var(--muted)">TU MANO</div>
+        <div class="hn" id="sb-hand" style="margin-top:7px">&mdash;</div>
+        <div class="hs" id="sb-hand-sub">Esperando cartas</div>
+      </div>
+
+      <div class="sb-grid">
+        <div class="sb-mini"><span class="cap">TUS FICHAS</span><div class="v t-gold" id="sb-chips">1000</div></div>
+        <div class="sb-mini"><span class="cap">TU APUESTA</span><div class="v t-blue" id="sb-bet">0</div></div>
+      </div>
+      <div class="sb-grid">
+        <div class="sb-mini"><span class="cap">PARA IGUALAR</span><div class="v t-red" id="sb-tocall">0</div></div>
+        <div class="sb-mini"><span class="cap">JUGADORES</span><div class="v" id="sb-alive">0</div></div>
+      </div>
+      <div class="sb-grid">
+        <div class="sb-mini"><span class="cap">MANO</span><div class="v t-gold" id="sb-hand-n">0</div></div>
+        <div class="sb-mini"><span class="cap">FASE</span><div class="v" id="sb-stage" style="font-size:10px">-</div></div>
+      </div>
+
+      <div class="sb-block">
+        <span class="cap">CIEGAS</span>
+        <div class="sb-value" id="sb-blinds" style="font-size:14px">10 / 20</div>
+      </div>
+
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:9px">
+        <button id="btn-game-chat" class="btn btn-sm btn-blue">CHAT</button>
+        <button id="btn-game-rules" class="btn btn-sm">REGLAS</button>
+        <button id="btn-game-leave" class="btn btn-sm btn-red">SALIR DE LA MESA</button>
+      </div>
+    </aside>
+
+    <!-- mesa -->
+    <main class="table-area">
+      <div class="felt"></div>
+      <div class="table-inner">
+
+        <div class="opponents" id="opponents"></div>
+
+        <div class="center">
+          <div class="felt-ring"></div>
+          <div class="table-emblem">
+            <div class="em-suits">&spades;&hearts;&diams;&clubs;</div>
+            <div class="em-name">CARD MADNESS</div>
+            <div class="em-line"></div>
+          </div>
+          <div class="pot-display">
+            <div class="pot-chip"><span class="pc-lbl" id="pot-label">BOTE</span><span class="pc-val" id="pot-value">0</span></div>
+          </div>
+          <div class="community" id="community"></div>
+
+          <div class="dealer-area hidden" id="dealer-area">
+            <div class="dealer-head">
+              <span class="pixel">CRUPIER</span>
+              <span class="dealer-val" id="dealer-value">&mdash;</span>
+            </div>
+            <div class="dealer-cards" id="dealer-cards"></div>
+          </div>
+          <div class="stage-chip" id="stage-chip">ESPERANDO</div>
+          <div class="table-msg" id="table-msg"></div>
+        </div>
+
+        <div class="me-area">
+          <div class="me-left">
+            <div class="me-info">
+              <span class="mi-name" id="me-name">TU</span>
+              <span class="sep">|</span>
+              <span class="mi-chips" id="me-chips">1000</span>
+              <span class="sep">|</span>
+              <span id="me-status" class="t-muted" style="font-size:18px">&nbsp;</span>
+            </div>
+            <div class="me-cards" id="me-cards"></div>
+          </div>
+
+          <div style="display:flex;align-items:flex-end;gap:14px">
+            <div id="deck-area" style="text-align:center">
+              <div class="deck-stack">
+                <div style="transform:translate(3px,3px)"></div>
+                <div style="transform:translate(1.5px,1.5px)"></div>
+                <div></div>
+              </div>
+              <div class="deck-count" id="deck-count">52</div>
+            </div>
+
+            <div class="actions" id="actions">
+              <div id="discard-panel" class="hidden">
+                <div class="raise-row" style="justify-content:space-between">
+                  <span class="pixel" style="font-size:9px">SELECCIONA CARTAS</span>
+                  <span class="pixel t-red" style="font-size:12px" id="discard-count">0</span>
+                </div>
+                <div class="action-row" style="margin-top:9px">
+                  <button id="btn-discard" class="btn btn-red">DESCARTAR</button>
+                  <button id="btn-stand" class="btn">ME QUEDO</button>
+                </div>
+              </div>
+
+              <div id="bj-bet-panel" class="hidden">
+                <div class="raise-row">
+                  <span class="pixel" style="font-size:9px">APUESTA</span>
+                  <input type="range" id="bj-slider" min="10" max="1000" step="10" value="50">
+                  <span class="raise-amount" id="bj-amount">50</span>
+                </div>
+                <div class="quick-row" id="bj-quick">
+                  <button class="btn btn-sm" data-b="10">10</button>
+                  <button class="btn btn-sm" data-b="25">25</button>
+                  <button class="btn btn-sm" data-b="50">50</button>
+                  <button class="btn btn-sm" data-b="100">100</button>
+                  <button class="btn btn-sm" data-b="max">MAX</button>
+                </div>
+                <div class="action-row">
+                  <button id="btn-bj-bet" class="btn btn-gold">APOSTAR</button>
+                  <button id="btn-bj-skip" class="btn">NO JUGAR</button>
+                </div>
+              </div>
+
+              <div id="bj-play-panel" class="hidden">
+                <div class="action-row">
+                  <button id="btn-bj-hit" class="btn btn-blue">PEDIR</button>
+                  <button id="btn-bj-stand" class="btn">PLANTARSE</button>
+                </div>
+                <div class="action-row">
+                  <button id="btn-bj-double" class="btn btn-gold">DOBLAR</button>
+                  <button id="btn-bj-split" class="btn btn-red">SEPARAR</button>
+                </div>
+              </div>
+
+              <div id="bet-panel">
+                <div class="raise-row" id="raise-row">
+                  <input type="range" id="raise-slider" min="0" max="100" value="0">
+                  <span class="raise-amount" id="raise-amount">0</span>
+                </div>
+                <div class="quick-row" id="quick-row">
+                  <button class="btn btn-sm" data-q="min">MIN</button>
+                  <button class="btn btn-sm" data-q="half">1/2 BOTE</button>
+                  <button class="btn btn-sm" data-q="pot">BOTE</button>
+                  <button class="btn btn-sm" data-q="max">MAX</button>
+                </div>
+                <div class="action-row">
+                  <button id="btn-fold" class="btn">PLANTARSE</button>
+                  <button id="btn-call" class="btn btn-blue">SEGUIR</button>
+                  <button id="btn-raise" class="btn btn-gold">SUBIR</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="turn-banner hidden" id="turn-banner">TU TURNO</div>
+    </main>
+
+    <!-- chat lateral -->
+    <aside id="sidebar-chat">
+      <button class="btn btn-sm btn-red chat-close" id="btn-chat-close">CERRAR PANEL</button>
+      <div>
+        <div class="pixel t-gold" style="font-size:10px;margin-bottom:7px">REGISTRO DE LA MANO</div>
+        <div class="log-box" id="log-box"></div>
+      </div>
+      <div class="pixel t-gold" style="font-size:10px">CHAT</div>
+      <div id="chat-log-2" class="chat-log" style="flex:1"></div>
+      <div class="chat-input-row">
+        <input id="chat-input-2" class="field" maxlength="300" placeholder="Mensaje..." autocomplete="off">
+        <button id="btn-chat-img-2" class="icon-btn">IMG</button>
+        <button id="btn-chat-send-2" class="icon-btn">&#9654;</button>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+<!-- ============================================================= SOLITARIO -->
+<section id="screen-solitaire" class="screen">
+  <div class="felt"></div>
+  <div class="sol-wrap">
+
+    <header class="sol-bar panel">
+      <button id="sol-back" class="btn btn-sm btn-red">VOLVER</button>
+      <div class="sol-stats">
+        <div class="sol-stat"><span class="cap">TIEMPO</span><span class="v" id="sol-time">0:00</span></div>
+        <div class="sol-stat"><span class="cap">MOVIMIENTOS</span><span class="v" id="sol-moves">0</span></div>
+        <div class="sol-stat"><span class="cap">PUNTOS</span><span class="v t-gold" id="sol-score">0</span></div>
+      </div>
+      <div class="sol-tools">
+        <div class="toggle-group" style="width:168px">
+          <div class="toggle on" data-draw="1">ROBA 1</div>
+          <div class="toggle" data-draw="3">ROBA 3</div>
+        </div>
+        <button id="sol-undo" class="btn btn-sm">DESHACER</button>
+        <button id="sol-auto" class="btn btn-sm btn-green hidden">AUTOCOMPLETAR</button>
+        <button id="sol-new" class="btn btn-sm btn-gold">NUEVA PARTIDA</button>
+      </div>
+    </header>
+
+    <div class="sol-board" id="sol-board">
+      <div class="sol-top">
+        <div class="sol-pile" id="sol-stock" data-zone="stock"></div>
+        <div class="sol-pile sol-waste" id="sol-waste" data-zone="waste"></div>
+        <div class="sol-gap"></div>
+        <div class="sol-pile" id="sol-f0" data-zone="foundation" data-i="0"></div>
+        <div class="sol-pile" id="sol-f1" data-zone="foundation" data-i="1"></div>
+        <div class="sol-pile" id="sol-f2" data-zone="foundation" data-i="2"></div>
+        <div class="sol-pile" id="sol-f3" data-zone="foundation" data-i="3"></div>
+      </div>
+      <div class="sol-tableau" id="sol-tableau"></div>
+    </div>
+
+  </div>
+  <div class="sol-drag" id="sol-drag"></div>
+  <canvas id="sol-bounce" class="sol-bounce hidden"></canvas>
+</section>
+
+<!-- =============================================================== MODALES -->
+<div class="overlay" id="ov-showdown">
+  <div class="panel modal">
+    <h3 id="sd-title">RESULTADO DE LA MANO</h3>
+    <div id="sd-community" style="display:flex;gap:5px;justify-content:center;margin-bottom:14px"></div>
+    <div class="sd-list" id="sd-list"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn btn-gold" id="btn-sd-close">CONTINUAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-sol-win">
+  <div class="panel modal" style="max-width:440px;text-align:center">
+    <h3 style="font-size:19px">&iexcl;HAS GANADO!</h3>
+    <p id="sol-win-text">Solitario completado.</p>
+    <div class="row">
+      <button class="btn btn-gold" id="btn-sol-again">OTRA PARTIDA</button>
+      <button class="btn" id="btn-sol-close">VER MESA</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-rebuy">
+  <div class="panel modal">
+    <h3>TE HAS QUEDADO SIN FICHAS</h3>
+    <p>Puedes volver a entrar con <span class="t-gold">1000 fichas</span> en la siguiente ronda o retirarte de la mesa.</p>
+    <div class="row">
+      <button class="btn btn-green" id="btn-rebuy-yes">VOLVER CON 1000</button>
+      <button class="btn btn-red" id="btn-rebuy-no">RETIRARME</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-rules">
+  <div class="panel modal" style="max-width:620px">
+    <h3>REGLAS</h3>
+    <div style="font-size:20px;line-height:1.45;max-height:60vh;overflow-y:auto;color:var(--text)" id="rules-body"></div>
+    <div class="row" style="margin-top:16px"><button class="btn btn-gold" id="btn-rules-close">ENTENDIDO</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ov-join">
+  <div class="panel modal" style="max-width:420px">
+    <h3>SALA PRIVADA</h3>
+    <p>Introduce el codigo de 5 digitos de la sala.</p>
+    <input id="inp-join-code" class="field" maxlength="5" inputmode="numeric"
+           placeholder="00000" style="letter-spacing:9px;text-align:center;font-size:27px">
+    <div class="row" style="margin-top:16px">
+      <button class="btn btn-gold" id="btn-join-confirm">ENTRAR</button>
+      <button class="btn" id="btn-join-cancel">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="conn-state"><span class="dot" id="conn-dot"></span><span id="conn-text">Conectando...</span></div>
+<div class="img-viewer" id="img-viewer"><img alt="imagen del chat"></div>
+
+<script src="config.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/evaluator.js"></script>
+<script src="js/solitaire.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

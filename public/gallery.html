@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Card Madness — Galeria de cartas</title>
+<link rel="stylesheet" href="css/style.css">
+<style>body{overflow:auto}.wrap{padding:24px}.row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}</style>
+</head><body><div class="felt" style="position:fixed"></div>
+<div class="wrap" style="position:relative">
+<h2 class="pixel t-gold" style="margin-bottom:16px">GALERIA DE CARTAS</h2>
+<div id="out"></div></div>
+<script src="js/cards.js"></script><script>
+var ranks='A23456789TJQK'.split(''),suits=['s','h','d','c'],out=document.getElementById('out');
+suits.forEach(function(su){var r=document.createElement('div');r.className='row';
+ ranks.forEach(function(ra){r.appendChild(Cards.makeCard(ra+su,{size:'lg'}));});out.appendChild(r);});
+var r2=document.createElement('div');r2.className='row';
+['As','Kh','Qd','Jc','Ts','back'].forEach(function(c){r2.appendChild(Cards.makeCard(c,{size:'sm'}));});
+['As','Kh','Qd','Jc'].forEach(function(c){r2.appendChild(Cards.makeCard(c,{size:'md'}));});
+out.appendChild(r2);
+</script></body></html>

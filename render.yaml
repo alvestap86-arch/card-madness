@@ -1,0 +1,12 @@
+# Despliegue en Render (https://render.com) — plan gratuito valido.
+services:
+  - type: web
+    name: pixel-poker
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
