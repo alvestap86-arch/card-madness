@@ -8,6 +8,12 @@ const suites = [
   ['Simulacion de partidas (2400 manos)', 'sim.js'],
   ['Abandono a mitad de mano', 'leave.js'],
   ['Motor de blackjack', 'blackjack.js'],
+  ['Motor de Flip 7', 'flip7.js'],
+  ['Motor de UNO', 'uno.js'],
+  ['Motor de El Mentiroso', 'liar.js'],
+  ['Motor de Domino', 'domino.js'],
+  ['Motor de billar y fisica', 'pool.js'],
+  ['Motor de minigolf y recorrido', 'golf.js'],
   ['Guardado y recuperacion de salas', 'persist.js'],
   ['Integracion cliente-servidor', 'integration.js']
 ];

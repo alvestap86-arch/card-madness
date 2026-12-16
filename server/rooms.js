@@ -6,17 +6,37 @@
 const crypto = require('crypto');
 const { PokerEngine, MAX_PLAYERS, START_CHIPS } = require('./engine');
 const { BlackjackEngine } = require('./blackjack');
+const { Flip7Engine } = require('./flip7');
+const { UnoEngine } = require('./uno');
+const { LiarEngine } = require('./liar');
+const { DominoEngine } = require('./domino');
+const { PoolEngine } = require('./pool');
+const { GolfEngine } = require('./golf');
 
-const MODES = ['holdem', 'draw', 'blackjack'];
+const MODES = ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf'];
 const MODE_LABEL = {
   holdem: "Texas Hold'em (2 cartas + mesa)",
   draw: 'Cinco cartas con descarte',
-  blackjack: 'Blackjack contra la banca'
+  blackjack: 'Blackjack contra la banca',
+  flip7: 'Flip 7',
+  uno: 'UNO',
+  liar: 'El Mentiroso',
+  domino: 'Domino'
 };
 
-/** Crea el motor que corresponde al modo elegido. */
+/** Crea el motor que corresponde al juego elegido. */
+const ENGINES = {
+  blackjack: BlackjackEngine,
+  flip7: Flip7Engine,
+  uno: UnoEngine,
+  liar: LiarEngine,
+  domino: DominoEngine,
+  pool: PoolEngine,
+  golf: GolfEngine
+};
 function makeEngine(mode, emit) {
-  return mode === 'blackjack' ? new BlackjackEngine(mode, emit) : new PokerEngine(mode, emit);
+  const Cls = ENGINES[mode];
+  return Cls ? new Cls(mode, emit) : new PokerEngine(mode, emit);
 }
 
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
@@ -301,6 +321,8 @@ class Room {
 
   /** Ajusta el temporizador segun el estado del motor. */
   syncTimers() {
+    // Una tirada de billar en curso manda sobre cualquier otro plazo
+    if (this.engine.simPending) { this.setTimer('sim', 0); return; }
     if (!this.engine.handActive) return;
     const dl = this.engine.actionDeadline;
     if (!dl) { this.clearTimer(); return; }
@@ -336,6 +358,13 @@ class Room {
       else if (kind === 'interhand') this.nextHand();
       else if (kind === 'turn') {
         this.engine.handleTimeout();
+        this.syncTimers();
+        this.broadcastState();
+      } else if (kind === 'sim') {
+        // Billar: la tirada se calcula por tramos para no pasarse del
+        // tiempo de CPU que da Cloudflare en cada mensaje.
+        const fin = this.engine.stepSim ? this.engine.stepSim() : true;
+        if (!fin) { this.setTimer('sim', 0); return; }
         this.syncTimers();
         this.broadcastState();
       }
@@ -468,7 +497,8 @@ class Room {
         phase: this.phase,
         hostId: this.hostId,
         countdownEnd: this.countdownEnd,
-        max: MAX_PLAYERS
+        max: MAX_PLAYERS,
+        min: this.minPlayers
       },
       lobby: this.engine.livePlayers().map(p => ({
         id: p.id, name: p.name,

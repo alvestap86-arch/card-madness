@@ -438,6 +438,7 @@
     drag = {
       src: src,
       node: cardNode,
+      pointerId: ev.pointerId,
       dx: ev.clientX - rect.left,
       dy: ev.clientY - rect.top,
       moved: false,
@@ -447,8 +448,39 @@
     cardNode.classList.add('dragging');
     moveLayer(ev.clientX, ev.clientY);
 
+    // Con el dedo, el navegador intenta quedarse el gesto para hacer scroll y
+    // dispara pointercancel: capturar el puntero y escuchar la cancelacion
+    // evita que la carta se quede a medias.
+    try { cardNode.setPointerCapture(ev.pointerId); } catch (_) {}
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerCancel);
+  }
+
+  /** Suelta el arrastre y deja la mesa como estaba. */
+  function endDrag() {
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerCancel);
+    const layer = $('sol-drag');
+    layer.classList.remove('on');
+    layer.innerHTML = '';
+    if (drag) {
+      if (drag.node) {
+        drag.node.classList.remove('dragging');
+        try { drag.node.releasePointerCapture(drag.pointerId); } catch (_) {}
+      }
+    }
+    clearHighlights();
+    const d = drag;
+    drag = null;
+    return d;
+  }
+
+  function onPointerCancel() {
+    if (!drag) return;
+    endDrag();
+    render();
   }
 
   function moveLayer(x, y) {
@@ -458,7 +490,8 @@
 
   function onPointerMove(ev) {
     if (!drag) return;
-    if (Math.abs(ev.clientX - drag.startX) > 4 || Math.abs(ev.clientY - drag.startY) > 4) drag.moved = true;
+    var thr = (ev.pointerType === 'touch') ? 8 : 4;
+    if (Math.abs(ev.clientX - drag.startX) > thr || Math.abs(ev.clientY - drag.startY) > thr) drag.moved = true;
     moveLayer(ev.clientX, ev.clientY);
     highlightTarget(ev.clientX, ev.clientY);
   }
@@ -496,19 +529,10 @@
   }
 
   function onPointerUp(ev) {
-    document.removeEventListener('pointermove', onPointerMove);
-    document.removeEventListener('pointerup', onPointerUp);
-    if (!drag) return;
-
-    var layer = $('sol-drag');
-    layer.classList.remove('on');
-    layer.innerHTML = '';
-    if (drag.node) drag.node.classList.remove('dragging');
-    clearHighlights();
-
-    var src = drag.src;
-    var wasDrag = drag.moved;
-    drag = null;
+    if (!drag) { endDrag(); return; }
+    var d = endDrag();
+    var src = d.src;
+    var wasDrag = d.moved;
 
     if (!wasDrag) {
       // Un clic simple intenta subir la carta a su base

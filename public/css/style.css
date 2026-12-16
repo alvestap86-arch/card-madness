@@ -105,7 +105,7 @@ body {
 .field {
   font-family:var(--font-body); font-size:22px; color:var(--text);
   background:var(--panel-4); border:3px solid var(--line); border-radius:10px;
-  padding:9px 12px; width:100%; outline:none;
+  padding:9px 12px; width:100%; min-width:0; outline:none;
   box-shadow:inset 0 3px 8px rgba(0,0,0,.6);
 }
 .field::placeholder{ color:#5d6673; }
@@ -145,6 +145,10 @@ body {
   gap:20px; width:100%; max-width:940px; align-items:start;
 }
 @media (max-width:860px){ .home-grid{ grid-template-columns:1fr; } }
+/* Sin esto, un hijo con contenido ancho estira la columna y desborda
+   la pantalla en moviles estrechos (el minimo automatico de grid es min-content). */
+.home-grid > *, .stack, .card-box{ min-width:0; }
+.toggle{ min-width:0; }
 
 .card-box { padding:18px; }
 .card-box h2 {
@@ -154,7 +158,12 @@ body {
 .stack { display:flex; flex-direction:column; gap:14px; }
 .row { display:flex; gap:10px; align-items:center; }
 
-.toggle-group{ display:flex; gap:8px; }
+.toggle-group{
+  /* Rejilla en vez de fila: con seis juegos se reparten en varias lineas
+     en lugar de recortarse hasta ser ilegibles. */
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px;
+}
+.toggle-group.compact{ grid-template-columns:repeat(auto-fit, minmax(58px, 1fr)); }
 .toggle {
   flex:1; font-family:var(--font-pixel); font-size:9px; padding:11px 6px;
   background:var(--panel-4); border:3px solid var(--line); border-radius:10px;
@@ -605,27 +614,39 @@ body {
   .seat .s-av{ width:40px; height:40px; font-size:13px; }
   .seat .s-name{ font-size:8px; }
 
-  /* Mesa: barra superior en lugar de lateral */
+  /* Mesa: cabecera compacta arriba en lugar de barra lateral.
+     Nada de desplazamiento horizontal: se muestra solo lo imprescindible
+     y cabe entero en la pantalla. */
   #screen-game .game-wrap{ display:flex; flex-direction:column; }
   .sidebar{
-    flex:none; flex-direction:row; flex-wrap:nowrap; align-items:stretch;
-    overflow-x:auto; overflow-y:hidden; gap:7px;
-    border-right:none; border-bottom:4px solid var(--line); padding:8px;
+    flex:none; display:grid; overflow:visible;
+    grid-template-columns:auto 1fr 1fr auto;
+    grid-template-areas:
+      "modo bote fichas menu"
+      "mano mano mano menu";
+    gap:6px; padding:7px 8px;
+    border-right:none; border-bottom:4px solid var(--line);
   }
-  .sidebar > *{ flex:none; }
-  .sidebar > div:last-child{ margin-top:0 !important; flex-direction:row !important; gap:7px; }
-  .sb-head{ font-size:9px; padding:8px 10px; display:flex; align-items:center; }
-  .sb-block{ padding:6px 8px; min-width:84px; }
-  .sb-block .cap{ font-size:7px; }
-  .sb-value{ font-size:13px; padding:5px 4px; margin-top:4px; }
-  .sb-grid{ display:flex; gap:7px; }
-  .sb-mini{ min-width:72px; padding:6px 5px; }
-  .sb-mini .cap{ font-size:6px; }
+  .sb-head{ grid-area:modo; font-size:8px; padding:0 9px; display:flex; align-items:center; white-space:nowrap; }
+  .sb-pot-block{ grid-area:bote; }
+  .sb-row-chips{ grid-area:fichas; display:grid; grid-template-columns:1fr; }
+  .sb-row-chips .sb-mini:last-child{ display:none; }   /* "tu apuesta" ya se ve en la mesa */
+  #sb-handbox{ grid-area:mano; padding:5px 9px; display:flex; align-items:baseline; gap:8px; }
+  #sb-handbox .cap{ font-size:7px; }
+  #sb-handbox .hn{ font-size:9px; margin-top:0 !important; }
+  #sb-handbox .hs{ display:none; }
+  #sb-actions{ grid-area:menu; margin-top:0 !important; flex-direction:column !important; gap:4px; justify-content:center; }
+  /* Lo que no cabe en un movil y ya se ve en la propia mesa */
+  .sb-row-call, .sb-row-meta, .sb-blinds-block{ display:none; }
+
+  .sb-block{ padding:4px 8px; min-width:0; }
+  .sb-block .cap{ font-size:6px; }
+  .sb-value{ font-size:12px; padding:3px 4px; margin-top:2px; }
+  .sb-mini{ min-width:0; padding:4px 5px; }
+  .sb-mini .cap{ font-size:6px; margin-bottom:2px; }
   .sb-mini .v{ font-size:11px; }
-  .hand-name-box{ min-width:146px; padding:7px 9px; }
-  .hand-name-box .hn{ font-size:9px; }
-  .hand-name-box .hs{ font-size:14px; }
-  .sidebar .btn-sm{ font-size:8px; padding:9px 10px; white-space:nowrap; }
+  .sidebar .btn-sm{ font-size:7px; padding:5px 7px; white-space:nowrap; box-shadow:0 2px 0 rgba(0,0,0,.4); }
+  .sidebar .btn-sm:active{ top:2px; }
 
   .table-area{ flex:1; min-height:0; }
   .table-inner{ padding:12px 8px 14px; gap:6px; }
@@ -636,7 +657,10 @@ body {
   .card.sm{ --cw:32px; --ch:45px; }
   .opp{ width:112px; padding:6px; }
   .opp-av{ width:24px; height:24px; font-size:8px; }
-  .opp-name{ font-size:8px; }
+  /* Igual que en Flip 7: el nombre completo en su propia linea. */
+  .opp-top{ flex-wrap:wrap; row-gap:3px; justify-content:center; }
+  .opp-name{ font-size:8px; flex:1 1 100%; order:3; text-align:center; }
+
   .opp-chips{ font-size:15px; }
   .opp-cards{ min-height:48px; margin-top:5px; }
   .opp-cards.fan .card + .card{ margin-left:-17px; }
@@ -646,8 +670,16 @@ body {
   .pot-chip{ padding:7px 14px; }
   .pot-chip .pc-val{ font-size:15px; }
   .table-msg{ font-size:10px; }
+  /* El cartel central sobraba: se pisaba con la etiqueta de fase y el mensaje
+     ya dice lo mismo. En su lugar, el mensaje late un momento. */
+  .turn-banner{ display:none !important; }
+  .table-msg.pulse{ animation:msgPulse 1.1s ease-out 2; }
 
   .me-area{ flex-direction:column; align-items:stretch; gap:8px; min-height:0; }
+  /* Al ocultar el mazo, el contenedor se encogia al contenido y dejaba
+     los botones a 262px de los 374 disponibles. */
+  .me-area > div:last-child{ width:100%; }
+  .actions{ flex:1 1 auto; width:100%; }
   .me-left{ align-items:center; }
   .me-cards{ min-height:88px; gap:6px; justify-content:center; }
   .me-info{ padding:6px 10px; }
@@ -709,7 +741,7 @@ body {
 
 /* --- Titulo: las letras flotan con fases distintas --- */
 .logo h1 .word{ display:inline-block; white-space:nowrap; }
-.logo h1 .gap{ display:inline-block; width:.55em; }
+.logo h1 .gap{ display:inline-block; }
 .logo h1 .ltr{
   display:inline-block;
   animation:ltrFloat 3.4s ease-in-out infinite;
@@ -959,6 +991,12 @@ body {
 .sol-col.ok-drop{ border-color:var(--gold); background:rgba(240,166,60,.16); box-shadow:0 0 0 2px rgba(240,166,60,.3); }
 .sol-col .card{ position:absolute; left:0; }
 
+/* Con el dedo: el navegador no debe interpretar el arrastre como scroll */
+.sol-card, .sol-pile, .sol-col{
+  touch-action:none;
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none;
+}
 .sol-card{ cursor:grab; }
 .sol-card.dragging{ opacity:.32; }
 .sol-stock-empty{
@@ -992,4 +1030,712 @@ body {
 }
 @media (max-width:560px){
   #screen-solitaire{ --scw:40px; --sch:56px; --sgap:4px; }
+}
+
+
+/* =======================================================================
+   AJUSTES DE PANTALLA PEQUENA (continuacion)
+   ======================================================================= */
+@keyframes msgPulse{
+  0%,100%{ transform:scale(1); opacity:1; }
+  45%    { transform:scale(1.13); opacity:.85; }
+}
+
+.only-mobile{ display:none !important; }
+.row > *{ min-width:0; }
+
+@media (max-width:760px){
+  .only-mobile{ display:block !important; }
+
+  /* --- Portada: la fila del codigo se salia por la derecha --- */
+  .code-row{ flex-wrap:wrap; }
+  .code-row .field{ flex:1 1 100%; }
+  .code-row .btn{ flex:1 1 100%; }
+  #inp-code{ font-size:22px; letter-spacing:6px; min-width:0; }
+  #btn-join-code, #btn-refresh{ font-size:7.5px; padding:9px 8px; letter-spacing:0; }
+
+  /* --- Sala: el boton de listo tiene que verse siempre --- */
+  #screen-room .room-wrap{
+    display:flex; flex-direction:column; padding:9px; gap:0;
+  }
+  .room-main{
+    flex:1; min-height:0; overflow-y:auto; padding:12px 12px 14px;
+    border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom:none;
+  }
+  .room-actions{
+    display:flex; gap:8px; flex:none; padding:9px;
+    background:var(--panel); border:3px solid var(--line); border-top-width:2px;
+    border-bottom-left-radius:var(--radius); border-bottom-right-radius:var(--radius);
+  }
+  .room-actions .btn{ font-size:9px; padding:13px 6px; }
+
+  /* El chat de la sala pasa a ser un panel que se abre encima */
+  #room-chat{
+    display:none; position:fixed; inset:0; z-index:95;
+    border-radius:0; border:none; padding:11px;
+  }
+  #room-chat.open{ display:flex; }
+  #btn-room-chat-close{ margin-bottom:9px; }
+
+  .seat-grid{ grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:7px; }
+  .seat{ padding:9px 7px; }
+  .seat .s-av{ width:34px; height:34px; font-size:11px; margin-bottom:6px; }
+  .seat .s-name{ font-size:7px; }
+  .seat .s-chips{ font-size:15px; }
+  .seat .s-ready{ font-size:6px; padding:3px 5px; }
+  .room-head h2{ font-size:11px; }
+  .code-chip{ font-size:11px; padding:6px 9px; letter-spacing:3px; }
+  .mode-desc{ font-size:16px; min-height:0; }
+  #room-mode-note{ font-size:14px; }
+  .label{ font-size:8px; }
+  #room-mode-group .toggle{ font-size:8px; padding:9px 4px; }
+
+  /* --- Mesa: que el boton de subir no corte el texto --- */
+  .action-row .btn{ font-size:9px; padding:14px 4px; letter-spacing:0; }
+}
+
+@media (max-width:430px){
+  .sidebar{
+    grid-template-columns:1fr 1fr auto;
+    grid-template-areas:
+      "bote fichas menu"
+      "mano mano menu";
+  }
+  .sb-head{ display:none; }     /* el modo ya se ve en la mesa */
+  .action-row .btn{ font-size:8.5px; }
+  #inp-code{ font-size:18px; letter-spacing:3px; }
+}
+
+
+/* =======================================================================
+   MOVIL EN HORIZONTAL Y PANTALLAS MUY BAJAS
+   Un telefono girado son ~844x390: sobra ancho y falta alto.
+   ======================================================================= */
+@media (max-height:560px){
+  .only-mobile{ display:block !important; }
+
+  /* Misma sala compacta que en vertical: la barra de acciones siempre visible */
+  #screen-room .room-wrap{ display:flex; flex-direction:column; padding:8px; gap:0; }
+  .room-main{
+    flex:1; min-height:0; overflow-y:auto; padding:11px;
+    border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom:none;
+  }
+  .room-actions{
+    display:flex; gap:8px; flex:none; padding:8px;
+    background:var(--panel); border:3px solid var(--line); border-top-width:2px;
+    border-bottom-left-radius:var(--radius); border-bottom-right-radius:var(--radius);
+  }
+  .room-actions .btn{ font-size:8.5px; padding:11px 5px; }
+  #room-chat{
+    display:none; position:fixed; inset:0; z-index:95;
+    border-radius:0; border:none; padding:10px;
+  }
+  #room-chat.open{ display:flex; }
+  .seat-grid{ grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:6px; }
+  .seat{ padding:7px 6px; }
+  .seat .s-av{ width:28px; height:28px; font-size:9px; margin-bottom:4px; }
+  .seat .s-name{ font-size:7px; }
+  .seat .s-chips{ font-size:13px; }
+  .seat .s-ready{ font-size:6px; padding:2px 4px; margin-top:4px; }
+  .mode-desc{ font-size:15px; min-height:0; }
+  #room-mode-note{ display:none; }
+}
+
+@media (max-height:700px){
+  /* La mesa se queda sin sitio a lo ancho si el bloque de acciones
+     mantiene su ancho minimo de escritorio. */
+  .actions{ min-width:0; }
+  #deck-area{ display:none; }
+  .sidebar{ padding-bottom:12px; }
+  .sb-blinds-block, .sb-row-meta{ display:none; }
+  /* La zona central es una caja flex centrada: cuando su contenido no cabe
+     en la fila de la rejilla, los hijos se salian por abajo y se montaban
+     sobre la barra del jugador. Con desplazamiento propio y alineacion
+     arriba, el contenido sobrante se recorre en vez de invadir. */
+  /* En pantallas bajas la mesa deja de comprimirse en tres filas fijas:
+     cada fila toma su altura natural y es la mesa entera la que se
+     desplaza. Asi nada queda recortado ni montado sobre otra cosa. */
+  .table-inner{ display:flex; flex-direction:column; height:100%; overflow-y:auto; }
+  .table-inner{ align-items:stretch; }
+  .table-inner > *{ flex:0 0 auto; min-width:0; max-width:100%; }
+  .center{ min-height:0; justify-content:flex-start; gap:8px; padding:2px 0; align-self:start; }
+  .center > *{ flex-shrink:0; }
+  /* La cabecera compacta ya muestra el bote, asi que la ficha de la mesa
+     sobra y su hueco es justo el que le falta al centro. */
+  .pot-chip{ display:none; }
+  .table-msg{ font-size:10px; }
+  .felt-ring{ display:none; }
+}
+
+@media (max-height:460px){
+  .table-emblem{ display:none; }
+  .opp-cards{ min-height:0; }
+  .me-info{ padding:4px 9px; }
+  .me-info .mi-name{ font-size:9px; }
+  .stage-chip{ font-size:8px; padding:3px 8px; }
+  .pot-chip{ padding:5px 12px; }
+  .pot-chip .pc-val{ font-size:14px; }
+}
+
+/* Botones con etiquetas largas en pantallas muy estrechas */
+@media (max-width:430px){
+  #btn-refresh{ font-size:6.5px; padding:8px 6px; }
+  .room-actions .btn{ font-size:8px; padding:12px 4px; }
+}
+
+
+/* Etiquetas que se acortan cuando no caben */
+.lbl-icon{ display:none; }
+@media (max-width:480px){
+  .lbl-full{ display:none; }
+  .lbl-icon{ display:inline; font-size:14px; line-height:1; }
+  #btn-refresh{ font-size:10px; padding:8px 12px; }
+}
+/* La fila del codigo: el boton conserva su ancho y el campo cede */
+.code-row .field{ flex:1 1 110px; }
+.code-row .btn{ flex:0 0 auto; white-space:nowrap; }
+
+@media (max-width:480px){
+  .toggle{ font-size:8px; padding:10px 3px; }
+  .toggle-group{ grid-template-columns:repeat(auto-fit, minmax(84px, 1fr)); gap:6px; }
+}
+
+@media (max-width:360px){
+  .toggle{ font-size:7.5px; padding:10px 2px; }
+  .toggle-group{ grid-template-columns:repeat(auto-fit, minmax(74px, 1fr)); }
+}
+
+/* La barra de acciones de la sala vive dentro del panel con desplazamiento:
+   se empuja al fondo y se queda pegada aunque la lista crezca. */
+.room-actions{ display:flex; gap:10px; margin-top:auto; }
+@media (max-width:760px), (max-height:560px){
+  .room-actions{
+    position:sticky; bottom:-12px; z-index:4;
+    margin-top:auto; padding:9px; gap:8px;
+    background:var(--panel-2); border:3px solid var(--line); border-radius:12px;
+    box-shadow:0 -8px 14px rgba(0,0,0,.35);
+  }
+}
+
+/* =======================================================================
+   AREAS DE JUEGO
+   Cada juego tiene su propio contenedor dentro de la mesa.
+   ======================================================================= */
+.game-area{ display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:10px; }
+.game-area.hidden{ display:none !important; }
+
+/* -------------------------------------------------------------- BILLAR */
+.pool-players{
+  display:flex; gap:9px; justify-content:center; flex-wrap:wrap;
+  padding:2px 0 0;
+}
+.pool-p{
+  min-width:104px; padding:7px 10px;
+  background:var(--panel-2); border:3px solid var(--line); border-radius:11px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3);
+}
+.pool-p.turn{ border-color:var(--gold); box-shadow:0 0 16px rgba(240,186,74,.45), 0 4px 0 rgba(0,0,0,.3); }
+.pool-p.t0{ border-left:7px solid var(--blue); }
+.pool-p.t1{ border-left:7px solid var(--red); }
+.pool-p-top{ display:flex; align-items:center; gap:6px; }
+.pool-p-name{ font-family:var(--font-pixel); font-size:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pool-p-grp{ font-family:var(--font-pixel); font-size:7px; color:var(--gold); margin-top:4px; }
+.pool-p-rest{ font-size:14px; color:var(--muted); }
+
+.pool-table-wrap{
+  position:relative; min-height:0; min-width:0;
+  display:flex; align-items:center; justify-content:center;
+}
+#pool-canvas{ display:block; touch-action:none; cursor:crosshair; }
+
+.pool-msg{
+  font-family:var(--font-pixel); font-size:9px; color:var(--gold);
+  text-align:center; min-height:14px; text-shadow:0 2px 0 rgba(0,0,0,.6);
+}
+
+.pool-controls{ display:flex; flex-direction:column; gap:8px; }
+.pool-row{ display:flex; gap:9px; align-items:stretch; }
+.pool-nudge{ flex:0 0 46px; font-size:13px; }
+.pool-power{
+  flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:9px;
+  background:var(--panel-2); border:3px solid var(--line); border-radius:11px; padding:7px 12px;
+}
+.pool-power .cap{ font-family:var(--font-pixel); font-size:7px; color:var(--muted); }
+.pool-power input[type=range]{ flex:1 1 auto; min-width:0; accent-color:var(--gold); }
+.pool-pw-val{ font-family:var(--font-pixel); font-size:11px; color:var(--gold); min-width:30px; text-align:right; }
+.pool-spin{ flex:1 1 auto; min-width:0; }
+.pool-spin .toggle{ font-size:7px; padding:9px 3px; }
+.pool-shoot{ flex:0 0 132px; }
+.pool-controls .btn:disabled, .pool-power input:disabled{ opacity:.45; cursor:not-allowed; }
+
+@media (max-width:760px){
+  .pool-p{ min-width:86px; padding:5px 7px; }
+  .pool-p-name{ font-size:7px; }
+  .pool-p-rest{ font-size:12px; }
+  .pool-msg{ font-size:8px; }
+  .pool-nudge{ flex:0 0 38px; }
+  .pool-shoot{ flex:0 0 104px; font-size:8px; }
+  .pool-power{ padding:5px 9px; gap:6px; }
+}
+@media (max-height:460px){
+  .pool-players{ display:none; }
+}
+
+/* ------------------------------------------------------------ MINIGOLF */
+.golf-players{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:2px 0 0; }
+.golf-p{
+  min-width:92px; padding:6px 9px;
+  background:var(--panel-2); border:3px solid var(--line); border-radius:11px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3);
+}
+.golf-p.turn{ border-color:var(--gold); box-shadow:0 0 16px rgba(240,186,74,.45), 0 4px 0 rgba(0,0,0,.3); }
+.golf-p.in{ opacity:.72; }
+.golf-p-top{ display:flex; align-items:center; gap:6px; }
+.golf-dot{ width:11px; height:11px; border-radius:50%; flex:none; border:2px solid rgba(0,0,0,.45); }
+.golf-p-name{ font-family:var(--font-pixel); font-size:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.golf-p-sc{ font-family:var(--font-pixel); font-size:10px; margin-top:5px; }
+
+.golf-field-wrap{
+  position:relative; min-height:0; min-width:0;
+  display:flex; align-items:center; justify-content:center;
+}
+#golf-canvas{ display:block; touch-action:none; cursor:crosshair; }
+.golf-msg{
+  font-family:var(--font-pixel); font-size:9px; color:var(--gold);
+  text-align:center; min-height:14px; text-shadow:0 2px 0 rgba(0,0,0,.6);
+}
+.golf-controls{ display:flex; flex-direction:column; gap:8px; }
+
+@media (max-width:760px){
+  .golf-p{ min-width:74px; padding:4px 6px; }
+  .golf-p-name{ font-size:7px; }
+  .golf-p-sc{ font-size:9px; }
+  .golf-msg{ font-size:8px; }
+  .golf-controls .pool-row{ flex-wrap:wrap; }
+  .golf-controls .pool-shoot{ flex:1 1 100%; }
+}
+@media (max-height:460px){
+  .golf-players{ display:none; }
+}
+
+/* ------------------------------------------------------------- FLIP 7 */
+.f7-players{
+  display:flex; gap:10px; justify-content:center; align-items:flex-start;
+  flex-wrap:wrap; align-content:flex-start; overflow-y:auto; padding-top:4px;
+}
+.f7-p{
+  width:150px; background:rgba(22,24,30,.84); border:3px solid var(--line);
+  border-radius:13px; padding:8px; position:relative;
+  box-shadow:0 5px 0 rgba(0,0,0,.35);
+}
+.f7-p.turn{ border-color:var(--gold); animation:turnGlow 1.8s ease-in-out infinite; }
+.f7-p.busted{ opacity:.5; filter:grayscale(.7); border-color:var(--red-2); }
+.f7-p.stayed{ border-color:var(--green-2); }
+.f7-p.frozen{ border-color:#5fc7f0; }
+.f7-p.me{ box-shadow:0 0 0 2px rgba(240,166,60,.4), 0 5px 0 rgba(0,0,0,.35); }
+.f7-top{ display:flex; align-items:center; gap:7px; }
+.f7-av{
+  width:26px; height:26px; border-radius:7px; flex:none; border:2px solid var(--line);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-pixel); font-size:9px; color:#13202b;
+}
+.f7-name{ font-family:var(--font-pixel); font-size:8px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.f7-total{ font-family:var(--font-pixel); font-size:10px; color:var(--gold); }
+.f7-cards{ display:flex; flex-wrap:wrap; gap:3px; margin-top:7px; min-height:26px; }
+.f7-sum{
+  display:flex; justify-content:space-between; align-items:center; margin-top:6px;
+  font-size:16px; color:var(--muted);
+}
+.f7-sum b{ font-family:var(--font-pixel); font-size:11px; color:var(--text); }
+.f7-state{
+  position:absolute; top:-10px; left:50%; transform:translateX(-50%);
+  font-family:var(--font-pixel); font-size:7px; padding:3px 7px; border-radius:6px;
+  border:2px solid var(--line); white-space:nowrap;
+}
+.f7-state.busted{ background:var(--red-2); color:#fff; }
+.f7-state.stayed{ background:var(--green-2); color:#eafff0; }
+.f7-state.frozen{ background:#2a7fa3; color:#eafaff; }
+.f7-state.flip7{ background:var(--gold); color:#2a1c05; }
+
+/* Fichas numeradas */
+.f7-card{
+  width:26px; height:34px; border-radius:5px; flex:none;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-pixel); font-size:11px;
+  border:2px solid #0d0f13; background:linear-gradient(170deg,#fffefa,#ece6d8); color:#16181e;
+  box-shadow:0 2px 0 rgba(0,0,0,.4);
+  animation:f7In .28s cubic-bezier(.2,1.4,.35,1) backwards;
+}
+@keyframes f7In{ 0%{ transform:translateY(-14px) scale(.8); opacity:0; } 100%{ transform:none; opacity:1; } }
+.f7-card.big{ width:44px; height:58px; font-size:17px; border-radius:7px; }
+
+.f7-card.mod{ background:linear-gradient(170deg,#ffe2a8,#efb658); color:#3a2707; }
+.f7-card.x2{ background:linear-gradient(170deg,#ffd0f0,#e58fc9); color:#3b0a2c; }
+/* Las cartas de accion llevan palabra en vez de numero: se dejan crecer
+   a lo ancho y partir en dos lineas en lugar de recortar el texto. */
+.f7-card.act{
+  background:linear-gradient(170deg,#bfe4ff,#6fb6e8); color:#0b2740;
+  font-size:8px; text-align:center; line-height:1.15;
+  width:auto; min-width:26px; padding:2px 3px; white-space:normal; word-break:break-word;
+}
+.f7-card.big.act{ font-size:9px; }
+.f7-card.second{ background:linear-gradient(170deg,#c9ffd4,#72d98d); color:#0b2e17; }
+
+.f7-center{ display:flex; align-items:center; justify-content:center; gap:16px; min-height:0; }
+.f7-deck{ text-align:center; }
+.f7-msg{
+  font-family:var(--font-pixel); font-size:11px; color:var(--gold);
+  text-shadow:0 3px 0 rgba(0,0,0,.6); text-align:center; max-width:60%;
+}
+.f7-me{
+  background:rgba(18,20,26,.82); border:3px solid var(--line); border-radius:13px;
+  padding:9px 12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  box-shadow:0 4px 0 rgba(0,0,0,.35);
+}
+.f7-me .f7-cards{ margin-top:0; }
+.f7-me-score{ font-family:var(--font-pixel); font-size:13px; color:var(--gold); margin-left:auto; }
+.f7-actions{ display:flex; flex-direction:column; gap:9px; }
+.f7-target-title{ font-size:9px; color:var(--muted); margin-bottom:7px; text-align:center; }
+.f7-target-list{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.f7-target-list .btn{ flex:1 1 120px; }
+
+@media (max-width:760px){
+  .f7-p{ width:112px; padding:6px; }
+  /* El nombre baja a su propia linea: en un panel de 112px compartir
+     fila con la ficha y el marcador lo dejaba en cinco letras. */
+  .f7-top{ flex-wrap:wrap; row-gap:3px; }
+  .f7-name{ font-size:7px; flex:1 1 100%; order:3; text-align:center; }
+  .f7-total{ margin-left:auto; }
+  .f7-card{ width:21px; height:28px; font-size:9px; }
+  .f7-card.big{ width:34px; height:45px; font-size:13px; }
+  .f7-card.act{ font-size:6px; min-width:21px; padding:2px; }
+  .f7-msg{ font-size:9px; max-width:90%; }
+  .f7-me{ padding:7px 9px; gap:8px; }
+  .f7-me-score{ font-size:11px; }
+}
+
+/* ---------------------------------------------------------------- UNO */
+.uno-players{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding-top:4px; }
+.uno-p{
+  width:132px; background:rgba(22,24,30,.84); border:3px solid var(--line);
+  border-radius:13px; padding:8px; position:relative; box-shadow:0 5px 0 rgba(0,0,0,.35);
+}
+.uno-p.turn{ border-color:var(--gold); animation:turnGlow 1.8s ease-in-out infinite; }
+.uno-p .f7-top{ display:flex; align-items:center; gap:7px; }
+.uno-p .uno-count{ font-family:var(--font-pixel); font-size:10px; color:var(--gold); }
+.uno-p .uno-mini{ display:flex; gap:2px; margin-top:7px; min-height:24px; align-items:center; }
+.uno-p .uno-mini i{
+  width:12px; height:18px; border-radius:3px; display:block;
+  background:repeating-linear-gradient(45deg,#5a2a86 0 3px,#4a2170 3px 6px);
+  border:1px solid #0d0f13;
+}
+.uno-badge{
+  position:absolute; top:-10px; right:8px;
+  font-family:var(--font-pixel); font-size:8px; padding:3px 7px; border-radius:6px;
+  background:var(--gold); color:#2a1c05; border:2px solid var(--line);
+}
+
+.uno-center{ display:flex; align-items:center; justify-content:center; gap:20px; min-height:0; }
+.uno-pile{ text-align:center; cursor:default; }
+#uno-draw{ cursor:pointer; }
+#uno-draw:hover .uno-card{ transform:translateY(-4px); }
+.uno-colorball{
+  width:40px; height:40px; border-radius:50%; border:3px solid var(--line);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.2), 0 3px 0 rgba(0,0,0,.4);
+  background:#555;
+}
+.uno-colorball.r{ background:#d8262c; } .uno-colorball.y{ background:#e8b31f; }
+.uno-colorball.g{ background:#2fa84f; } .uno-colorball.b{ background:#2566c8; }
+
+.uno-msg{
+  font-family:var(--font-pixel); font-size:11px; color:var(--gold);
+  text-align:center; text-shadow:0 3px 0 rgba(0,0,0,.6); min-height:14px;
+}
+.uno-hand{
+  display:flex; gap:7px; justify-content:center; flex-wrap:wrap;
+  max-height:210px; overflow-y:auto; padding:6px 2px;
+}
+.uno-actions{ display:flex; flex-direction:column; gap:9px; }
+.uno-color-row{ display:flex; gap:8px; }
+.uno-cbtn{
+  flex:1; font-family:var(--font-pixel); font-size:9px; color:#fff;
+  border:3px solid var(--line); border-radius:11px; padding:14px 6px; cursor:pointer;
+  text-shadow:0 2px 0 rgba(0,0,0,.45); box-shadow:0 5px 0 rgba(0,0,0,.4);
+}
+.uno-cbtn:active{ transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.4); }
+.uno-cbtn.r{ background:#d8262c; } .uno-cbtn.y{ background:#e8b31f; color:#3a2707; text-shadow:none; }
+.uno-cbtn.g{ background:#2fa84f; } .uno-cbtn.b{ background:#2566c8; }
+
+/* Carta de UNO */
+.uno-card{
+  --uc:#888; --ucd:#333;
+  width:62px; height:92px; border-radius:9px; position:relative; flex:none;
+  border:3px solid #15171d; background:var(--uc); overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 0 rgba(0,0,0,.45);
+  transition:transform .14s cubic-bezier(.2,.9,.3,1.2), box-shadow .14s;
+}
+.uno-card::before{
+  content:''; position:absolute; inset:7% 11%;
+  background:#fdfaf0; border-radius:50%; transform:rotate(-24deg);
+}
+.uno-card .uc-v{
+  position:relative; font-family:var(--font-pixel); font-size:20px; line-height:1;
+  color:var(--ucd); text-align:center;
+}
+.uno-card.small{ width:40px; height:60px; }
+.uno-card.small .uc-v{ font-size:12px; }
+.uno-card.tiny{ width:26px; height:38px; }
+.uno-card.tiny .uc-v{ font-size:9px; }
+.uno-card.r{ --uc:#d8262c; --ucd:#b01f24; }
+.uno-card.y{ --uc:#e8b31f; --ucd:#b7860c; }
+.uno-card.g{ --uc:#2fa84f; --ucd:#1e7a38; }
+.uno-card.b{ --uc:#2566c8; --ucd:#1a4a96; }
+.uno-card.w{ --uc:#1d1f26; --ucd:#1d1f26; }
+.uno-card.w::after{
+  content:''; position:absolute; inset:7% 11%; border-radius:50%; transform:rotate(-24deg);
+  background:conic-gradient(#d8262c 0 25%, #e8b31f 0 50%, #2fa84f 0 75%, #2566c8 0);
+}
+.uno-card.w .uc-v{ z-index:2; color:#fff; text-shadow:0 0 4px #000, 2px 2px 0 rgba(0,0,0,.6); }
+.uno-card.back{ background:repeating-linear-gradient(45deg,#5a2a86 0 6px,#4a2170 6px 12px); }
+.uno-card.back::before{ background:#241038; }
+.uno-card.playable{ cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.45), 0 0 0 3px var(--gold); }
+.uno-card.playable:hover{ transform:translateY(-12px) rotate(-2deg) scale(1.04); }
+.uno-card.dim{ opacity:.45; filter:grayscale(.55); }
+.uno-card.deal{ animation:dealIn .34s cubic-bezier(.18,.89,.32,1.24) backwards; animation-delay:calc(var(--d,0)*45ms); }
+
+@media (max-width:760px){
+  .uno-p{ width:104px; padding:6px; }
+  .uno-card{ width:46px; height:68px; }
+  .uno-card .uc-v{ font-size:14px; }
+  .uno-card.small{ width:34px; height:50px; }
+  .uno-card.small .uc-v{ font-size:10px; }
+  .uno-hand{ gap:5px; max-height:170px; }
+  .uno-center{ gap:12px; }
+  .uno-colorball{ width:30px; height:30px; }
+  .uno-msg{ font-size:9px; }
+  .uno-cbtn{ font-size:7.5px; padding:12px 3px; }
+}
+/* Las cartas del centro son el foco: algo mas grandes */
+.uno-center .uno-card{ width:80px; height:118px; }
+.uno-center .uno-card .uc-v{ font-size:26px; }
+@media (max-width:760px){
+  .uno-center .uno-card{ width:58px; height:86px; }
+  .uno-center .uno-card .uc-v{ font-size:18px; }
+}
+
+/* ------------------------------------------------------- EL MENTIROSO */
+.liar-players{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding-top:4px; }
+.liar-p{
+  width:138px; background:rgba(22,24,30,.84); border:3px solid var(--line);
+  border-radius:13px; padding:8px; position:relative; box-shadow:0 5px 0 rgba(0,0,0,.35);
+}
+.liar-p.turn{ border-color:var(--gold); animation:turnGlow 1.8s ease-in-out infinite; }
+.liar-p.dead{ opacity:.45; filter:grayscale(.85); border-color:var(--red-2); }
+.liar-p .liar-cards{ display:flex; gap:2px; margin-top:7px; min-height:22px; align-items:center; }
+.liar-p .liar-cards i{
+  width:14px; height:20px; border-radius:3px; display:block;
+  background:repeating-linear-gradient(45deg,#5a2a86 0 3px,#4a2170 3px 6px);
+  border:1px solid #0d0f13;
+}
+.liar-dead-tag{
+  position:absolute; top:-10px; left:50%; transform:translateX(-50%);
+  font-family:var(--font-pixel); font-size:8px; padding:3px 8px; border-radius:6px;
+  background:var(--red-2); color:#fff; border:2px solid var(--line); white-space:nowrap;
+}
+
+/* Vasos */
+.glasses{ display:flex; gap:5px; margin-top:7px; justify-content:center; }
+.glass{
+  width:16px; height:22px; position:relative; flex:none;
+  border:2px solid var(--line); border-top:none;
+  border-radius:0 0 5px 5px;
+  background:rgba(255,255,255,.08);
+}
+.glass::after{
+  content:''; position:absolute; left:1px; right:1px; bottom:1px; height:62%;
+  border-radius:0 0 3px 3px; background:linear-gradient(180deg,#c8562a,#8c3414);
+}
+.glass.empty::after{ display:none; }
+.glass.empty{ opacity:.4; }
+.glass.pick{ cursor:pointer; }
+.liar-myglasses{ display:flex; gap:7px; align-items:center; }
+.liar-myglasses .glass{ width:22px; height:30px; }
+
+.liar-center{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:0; }
+.liar-kind{ text-align:center; }
+.liar-kind .cap{ font-size:8px; color:var(--muted); }
+.liar-kind-v{
+  font-family:var(--font-pixel); font-size:22px; color:var(--gold);
+  text-shadow:0 4px 0 rgba(0,0,0,.6); margin-top:6px;
+}
+.liar-pile{ display:flex; gap:4px; min-height:56px; align-items:center; }
+.liar-msg{ font-family:var(--font-pixel); font-size:10px; color:var(--text); text-align:center; max-width:80%; }
+
+.liar-me{
+  background:rgba(18,20,26,.82); border:3px solid var(--line); border-radius:13px;
+  padding:10px 12px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  box-shadow:0 4px 0 rgba(0,0,0,.35);
+}
+.liar-hand{ display:flex; gap:7px; flex:1; flex-wrap:wrap; }
+.liar-actions{ display:flex; flex-direction:column; gap:9px; }
+.liar-glass-row{ display:flex; gap:10px; justify-content:center; }
+.liar-glass-btn{
+  background:var(--panel-3); border:3px solid var(--line); border-radius:11px;
+  padding:11px 16px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px;
+  font-family:var(--font-pixel); font-size:9px; color:var(--text);
+  box-shadow:0 4px 0 rgba(0,0,0,.4);
+}
+.liar-glass-btn:hover:not(:disabled){ border-color:var(--gold); }
+.liar-glass-btn:active:not(:disabled){ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.4); }
+.liar-glass-btn:disabled{ opacity:.35; cursor:not-allowed; }
+.liar-glass-btn .glass{ width:26px; height:34px; }
+
+/* Carta del Mentiroso */
+.liar-card{
+  width:52px; height:74px; border-radius:8px; flex:none; position:relative;
+  border:2px solid #0d0f13; background:linear-gradient(170deg,#fffefa,#f1ece0);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-pixel); font-size:19px; color:#16181e;
+  box-shadow:0 4px 0 rgba(0,0,0,.45);
+  transition:transform .14s cubic-bezier(.2,.9,.3,1.2), box-shadow .14s;
+  cursor:pointer; user-select:none;
+}
+.liar-card.j{ color:#8a2fb0; }
+.liar-card small{ position:absolute; top:4px; left:5px; font-size:8px; }
+.liar-card.sel{ transform:translateY(-14px); box-shadow:0 12px 0 rgba(0,0,0,.4), 0 0 0 3px var(--gold); }
+.liar-card:hover{ transform:translateY(-7px); }
+.liar-card.sel:hover{ transform:translateY(-18px); }
+.liar-card.back{
+  background:repeating-linear-gradient(45deg,#5a2a86 0 6px,#4a2170 6px 12px);
+  cursor:default; color:transparent;
+}
+.liar-card.back:hover{ transform:none; }
+.liar-card.small{ width:38px; height:54px; font-size:14px; }
+.liar-card.reveal-lie{ box-shadow:0 4px 0 rgba(0,0,0,.45), 0 0 0 3px var(--red); }
+.liar-card.reveal-ok{ box-shadow:0 4px 0 rgba(0,0,0,.45), 0 0 0 3px var(--green); }
+
+@media (max-width:760px){
+  .liar-p{ width:106px; padding:6px; }
+  .liar-card{ width:40px; height:57px; font-size:14px; }
+  .liar-card.small{ width:30px; height:43px; font-size:11px; }
+  .liar-kind-v{ font-size:15px; }
+  .liar-msg{ font-size:8.5px; }
+  .liar-me{ padding:8px; gap:9px; }
+  .liar-glass-btn{ padding:9px 11px; font-size:8px; }
+}
+
+/* ------------------------------------------------------------- DOMINO */
+.dom-players{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding-top:4px; }
+.dom-p{
+  width:132px; background:rgba(22,24,30,.84); border:3px solid var(--line);
+  border-radius:13px; padding:8px; position:relative; box-shadow:0 5px 0 rgba(0,0,0,.35);
+}
+.dom-p.turn{ border-color:var(--gold); animation:turnGlow 1.8s ease-in-out infinite; }
+.dom-p .dom-mini{ display:flex; gap:2px; margin-top:7px; min-height:20px; align-items:center; flex-wrap:wrap; }
+.dom-p .dom-mini i{
+  width:9px; height:18px; border-radius:2px; display:block;
+  background:linear-gradient(180deg,#f4efe2,#d8d1bf); border:1px solid #0d0f13;
+}
+
+.dom-board-wrap{
+  display:flex; align-items:center; justify-content:center; min-height:0; overflow:auto;
+  padding:8px;
+}
+.dom-board{
+  display:flex; flex-wrap:wrap; gap:3px; align-items:center; justify-content:center;
+  max-width:100%;
+}
+.dom-empty{ font-family:var(--font-pixel); font-size:10px; color:var(--dim); }
+
+/* Ficha de domino */
+.dom-tile{
+  display:flex; flex-direction:row; flex:none;
+  background:linear-gradient(170deg,#fffefa,#e9e3d4);
+  border:2px solid #0d0f13; border-radius:5px; overflow:hidden;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);
+}
+.dom-tile .half{
+  width:26px; height:26px; position:relative; display:block;
+}
+.dom-tile .half + .half{ border-left:2px solid #0d0f13; }
+.dom-tile.v{ flex-direction:column; }
+.dom-tile.v .half + .half{ border-left:none; border-top:2px solid #0d0f13; }
+.dom-tile .pip{
+  position:absolute; width:5px; height:5px; border-radius:50%; background:#16181e;
+  transform:translate(-50%,-50%);
+}
+/* mano: fichas mas grandes y en vertical */
+.dom-hand{ display:flex; gap:7px; justify-content:center; flex-wrap:wrap; padding:4px; max-height:190px; overflow-y:auto; }
+.dom-hand .dom-tile{ cursor:pointer; transition:transform .14s cubic-bezier(.2,.9,.3,1.2), box-shadow .14s; }
+.dom-hand .dom-tile .half{ width:34px; height:34px; }
+.dom-hand .dom-tile .pip{ width:6px; height:6px; }
+.dom-hand .dom-tile:hover{ transform:translateY(-7px); }
+.dom-hand .dom-tile.sel{ transform:translateY(-14px); box-shadow:0 12px 0 rgba(0,0,0,.4), 0 0 0 3px var(--gold); }
+.dom-hand .dom-tile.no{ opacity:.4; filter:grayscale(.6); cursor:not-allowed; }
+.dom-hand .dom-tile.no:hover{ transform:none; }
+
+.dom-msg{ font-family:var(--font-pixel); font-size:10px; color:var(--gold); text-align:center; min-height:13px; }
+.dom-actions{ display:flex; flex-direction:column; gap:9px; }
+.dom-ends{
+  display:inline-flex; gap:9px; align-items:center; font-family:var(--font-pixel); font-size:10px;
+  color:var(--muted); margin-left:8px;
+}
+.dom-ends b{ color:var(--gold); font-size:12px; }
+
+@media (max-width:760px){
+  .dom-p{ width:104px; padding:6px; }
+  .dom-tile .half{ width:19px; height:19px; }
+  .dom-tile .pip{ width:4px; height:4px; }
+  .dom-hand .dom-tile .half{ width:26px; height:26px; }
+  .dom-hand .dom-tile .pip{ width:5px; height:5px; }
+  .dom-msg{ font-size:8.5px; }
+}
+
+/* Los ajustes de ancho del panel de apuesta van al final del archivo:
+   una media query no gana por si sola a una regla base escrita despues. */
+@media (max-width:760px){
+  .bet-waiting{ font-size:7.5px; padding:4px 5px; white-space:normal; line-height:1.6; }
+}
+@media (max-width:380px){
+  .bet-waiting{ font-size:7px; letter-spacing:0; }
+}
+
+/* En apaisado la pantalla es ancha pero muy baja: el nombre del jugador
+   tambien necesita su propia linea dentro del panel. */
+@media (max-height:700px){
+  .f7-top{ flex-wrap:wrap; row-gap:3px; }
+  .f7-name{ flex:1 1 100%; order:3; text-align:center; }
+  .opp-top{ flex-wrap:wrap; row-gap:3px; justify-content:center; }
+  .opp-name{ flex:1 1 100%; order:3; text-align:center; }
+
+  /* Con cinco cartas en la mano, la fila "cartas + acciones" se salia por
+     la derecha en apaisado. En vez de apilarla (que dejaria los botones
+     fuera de pantalla en una pantalla de 390px de alto) se encogen las
+     cartas, que es lo que sobra de tamano cuando falta altura. */
+  .card.lg{ --cw:52px; --ch:72px; }
+  .card.md{ --cw:40px; --ch:56px; }
+  .card.sm{ --cw:28px; --ch:39px; }
+  .me-cards{ min-height:0; gap:5px; min-width:0; }
+  /* El abanico de los rivales se solapaba 26px, medida pensada para cartas
+     de 46px: con cartas de 28px quedaban una encima de otra. */
+  .opp-cards.fan .card + .card{ margin-left:-13px; }
+  .me-left{ min-width:0; }
+  .actions{ min-width:0; }
+  #deck-area{ display:none; }
+}
+
+/* Apaisado de movil: la mano de los rivales se reduce a su marcador para
+   que la zona de acciones del jugador entre en pantalla sin desplazar. */
+@media (max-height:460px){
+  .opp-cards{ display:none; }
+  .opponents{ min-height:0; padding:4px 0 6px; }
+  .table-inner{ padding:10px 12px 12px; gap:6px; }
+  .dealer-cards .card{ --cw:34px; --ch:48px; }
+  /* El hueco reservado a las cartas comunes sobra en los modos que no las
+     usan y es justo lo que impide que los botones entren en pantalla. */
+  .community{ min-height:0; }
+  .center{ gap:6px; }
+  .me-cards{ min-height:0; }
+  .card.lg{ --cw:44px; --ch:62px; }
 }

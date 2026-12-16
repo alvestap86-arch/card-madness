@@ -42,8 +42,13 @@
 
   var lastShownHand = -1;
 
-  var MODE_SHORT = { holdem: "TEXAS HOLD'EM", draw: '5 CARTAS', blackjack: 'BLACKJACK' };
+  var MODE_SHORT = { holdem: "TEXAS HOLD'EM", draw: '5 CARTAS', blackjack: 'BLACKJACK', flip7: 'FLIP 7', uno: 'UNO', liar: 'MENTIROSO', domino: 'DOMINO', pool: 'BILLAR', golf: 'MINIGOLF' };
   var MODE_NAME = { holdem: "Texas Hold'em", draw: 'Cinco cartas', blackjack: 'Blackjack' };
+
+  var RULES_COMMON =
+    '<p><b class="t-gold">Tiempo</b><br>30 segundos por turno. Si se agota se juega la opcion mas segura ' +
+    'automaticamente.</p>' +
+    '<p><b class="t-gold">Abandonar</b><br>Puedes salir de la mesa cuando quieras desde el boton de la izquierda.</p>';
 
   var MODE_TEXT = {
     holdem: 'Cada jugador recibe 2 cartas propias y se reparten 5 cartas comunes en la mesa. Gana la mejor combinacion de 5 entre las 7 disponibles.',
@@ -152,6 +157,29 @@
     $('conn-state').classList.toggle('bad', !on);
   }
 
+  // ------------------------------------------------------- registro de juegos
+  /** Utilidades que se ceden a cada modulo de juego. */
+  var H = {
+    $: $, el: el, esc: esc,
+    send: function (m) { send(m); },
+    setNum: function (id, v) { setNum(id, v); },
+    get REDUCED() { return REDUCED; },
+    me: function () { return S.playerId; },
+    state: function () { return S.state; }
+  };
+
+  function gameUI(mode) {
+    return (window.GameUI && window.GameUI[mode]) || null;
+  }
+
+  /** Muestra el area de la mesa que corresponde al juego. */
+  function setArea(id) {
+    var areas = document.querySelectorAll('#screen-game .table-inner');
+    Array.prototype.forEach.call(areas, function (a) {
+      a.classList.toggle('hidden', a.id !== id);
+    });
+  }
+
   // ---------------------------------------------------------------- mensajes
   function onMessage(m) {
     switch (m.t) {
@@ -162,6 +190,7 @@
         if (m.token) { S.token = m.token; localStorage.setItem('pp_token', m.token); }
         lastShownHand = -1;
         lastBJRound = -1;
+        lastModRound = -1;
         S.selectedDiscards = [];
         S.lastTurnId = null;
         clearChat();
@@ -177,6 +206,7 @@
       case 'rebuyOffer': $('ov-rebuy').classList.add('show'); break;
       case 'leftTable':
       case 'left':
+        $('room-chat').classList.remove('open');
         S.roomId = null; S.playerId = null; S.state = null;
         $('ov-rebuy').classList.remove('show');
         $('ov-showdown').classList.remove('show');
@@ -292,7 +322,8 @@
       t.style.cursor = isHost ? 'pointer' : 'not-allowed';
       t.style.opacity = isHost ? '1' : '.75';
     });
-    $('room-mode-desc').textContent = MODE_TEXT[st.room.mode];
+    var rui = gameUI(st.room.mode);
+    $('room-mode-desc').textContent = (rui && rui.desc) || MODE_TEXT[st.room.mode] || '';
     $('room-mode-note').textContent = isHost ? 'Eres el anfitrion: puedes cambiar el modo.' : 'Solo el anfitrion puede cambiar el modo.';
 
     // asientos
@@ -324,8 +355,11 @@
     var btn = $('btn-ready');
     btn.textContent = ready ? 'CANCELAR LISTO' : 'ESTOY LISTO';
     btn.className = 'btn ' + (ready ? 'btn-red' : 'btn-green');
-    btn.disabled = st.lobby.length < 2;
-    if (st.lobby.length < 2) btn.textContent = 'FALTAN JUGADORES';
+    // Hay juegos que se pueden jugar en solitario (blackjack, billar,
+    // minigolf): el minimo lo marca el motor, no un 2 fijo.
+    var minimo = (st.room && st.room.min) || 2;
+    btn.disabled = st.lobby.length < minimo;
+    if (st.lobby.length < minimo) btn.textContent = 'FALTAN JUGADORES';
 
     // cuenta atras
     var cd = $('countdown-box');
@@ -465,6 +499,22 @@
     }
     $('me-status').textContent = statusTxt || ' ';
 
+    // Juegos con modulo propio: se les cede la mesa entera
+    var ui = gameUI(g.mode);
+    if (ui) {
+      setArea(ui.area);
+      ui.sidebar(g, you, H);
+      ui.render(g, you, prev, H);
+      renderLog(g);
+      handleModResults(g, ui);
+      var moment = !!(you.canAct || you.mustTarget);
+      var mtag = you.mustTarget ? 'target' : g.turnId;
+      if (moment && S.lastTurnId !== mtag) { pulseMsg(); beep(); }
+      S.lastTurnId = moment ? mtag : g.turnId;
+      return;
+    }
+    setArea('area-classic');
+
     var isBJ = g.mode === 'blackjack';
     $('dealer-area').classList.toggle('hidden', !isBJ);
     $('community').classList.toggle('hidden', isBJ);
@@ -490,7 +540,7 @@
     // aviso de turno
     var myMoment = isBJ ? (g.turnId === you.id || you.needsBet) : (g.turnId === you.id);
     var tag = isBJ ? (you.needsBet ? 'bet' : g.turnId) : g.turnId;
-    if (myMoment && S.lastTurnId !== tag) { flashTurn(); beep(); }
+    if (myMoment && S.lastTurnId !== tag) { flashTurn(); pulseMsg(); beep(); }
     S.lastTurnId = myMoment ? tag : g.turnId;
 
     // mensaje central
@@ -770,7 +820,7 @@
     if (!hands.length) {
       o.appendChild(el('div', 'bet-waiting',
         p.awaitingRebuy ? 'SIN FICHAS' : (g.stage === 'betting'
-          ? (p.betPlaced ? (p.inHand ? 'LISTO' : 'NO JUEGA') : 'APOSTANDO...')
+          ? (p.betPlaced ? (p.inHand ? 'LISTO' : 'NO JUEGA') : 'APUESTA')
           : 'FUERA')));
       return;
     }
@@ -894,7 +944,7 @@
     $('raise-amount').textContent = S.raiseValue;
     var canRaise = myTurn && maxTo > g.currentBet && you.chips > 0;
     raise.disabled = !canRaise;
-    raise.textContent = S.raiseValue >= maxTo ? 'ALL-IN ' + maxTo : 'SUBIR A ' + S.raiseValue;
+    raise.textContent = S.raiseValue >= maxTo ? 'ALL-IN ' + maxTo : 'SUBIR ' + S.raiseValue;
     $('raise-row').style.opacity = canRaise ? '1' : '.5';
   }
 
@@ -954,6 +1004,15 @@
     });
   }, 200);
 
+  /** En pantallas pequenas el cartel estorba: late el mensaje central. */
+  function pulseMsg() {
+    if (REDUCED) return;
+    var m = $('table-msg');
+    m.classList.remove('pulse');
+    void m.offsetWidth;
+    m.classList.add('pulse');
+  }
+
   function flashTurn() {
     var b = $('turn-banner');
     b.classList.remove('hidden');
@@ -976,6 +1035,25 @@
       o.frequency.setValueAtTime(880, actx.currentTime + 0.08);
       o.stop(actx.currentTime + 0.16);
     } catch (e) {}
+  }
+
+  // resultados de los juegos con modulo ---------------------------------------
+  var lastModRound = -1;
+  function handleModResults(g, ui) {
+    if (g.handActive || !ui.results) return;
+    if (lastModRound === g.handNumber) return;
+    var r = ui.results(g, H);
+    if (!r) return;
+    lastModRound = g.handNumber;
+    var ov = $('ov-showdown');
+    $('sd-title').textContent = r.title;
+    $('sd-community').innerHTML = '';
+    var list = $('sd-list');
+    list.innerHTML = '';
+    list.appendChild(r.body);
+    ov.classList.add('show');
+    clearTimeout(S.sdTimer);
+    S.sdTimer = setTimeout(function () { ov.classList.remove('show'); }, r.ms || 5600);
   }
 
   // showdown ---------------------------------------------------------------
@@ -1044,7 +1122,8 @@
           x.classList.toggle('on', x.dataset.mode === S.createMode);
           x.classList.toggle('blue', x.dataset.mode === 'holdem');
         });
-        $('mode-desc').textContent = MODE_TEXT[S.createMode];
+        var cui = gameUI(S.createMode);
+        $('mode-desc').textContent = (cui && cui.desc) || MODE_TEXT[S.createMode] || '';
       };
     });
     $('mode-desc').textContent = MODE_TEXT.holdem;
@@ -1126,7 +1205,7 @@
       S.raiseDirty = true;
       $('raise-amount').textContent = S.raiseValue;
       var you = S.state && S.state.you;
-      if (you) $('btn-raise').textContent = S.raiseValue >= you.maxRaiseTo ? 'ALL-IN ' + you.maxRaiseTo : 'SUBIR A ' + S.raiseValue;
+      if (you) $('btn-raise').textContent = S.raiseValue >= you.maxRaiseTo ? 'ALL-IN ' + you.maxRaiseTo : 'SUBIR ' + S.raiseValue;
     };
     Array.prototype.forEach.call($('quick-row').children, function (b) {
       b.onclick = function () {
@@ -1141,7 +1220,7 @@
         S.raiseValue = v; S.raiseDirty = true;
         $('raise-slider').value = v;
         $('raise-amount').textContent = v;
-        $('btn-raise').textContent = v >= you.maxRaiseTo ? 'ALL-IN ' + you.maxRaiseTo : 'SUBIR A ' + v;
+        $('btn-raise').textContent = v >= you.maxRaiseTo ? 'ALL-IN ' + you.maxRaiseTo : 'SUBIR ' + v;
       };
     });
     $('btn-discard').onclick = function () {
@@ -1204,6 +1283,8 @@
       else c.classList.toggle('collapsed');
     };
     $('btn-chat-close').onclick = function () { $('sidebar-chat').classList.remove('open'); };
+    $('btn-room-chat').onclick = function () { $('room-chat').classList.add('open'); };
+    $('btn-room-chat-close').onclick = function () { $('room-chat').classList.remove('open'); };
 
     // atajos de teclado en la mesa
     document.addEventListener('keydown', function (e) {
@@ -1226,6 +1307,12 @@
 
   function showRules() {
     var mode = (S.state && S.state.room && S.state.room.mode) || S.createMode;
+    var ui = gameUI(mode);
+    if (ui && ui.rules) {
+      $('rules-body').innerHTML = ui.rules() + RULES_COMMON;
+      $('ov-rules').classList.add('show');
+      return;
+    }
     var common =
       '<p><b class="t-gold">Fichas y ciegas</b><br>Todos empiezan con 1000 fichas. Ciega pequena 10, ciega grande 20. ' +
       'El boton del repartidor rota una posicion cada mano.</p>' +
@@ -1282,6 +1369,11 @@
 
   // arranque
   bind();
+  if (window.GameUI) {
+    Object.keys(window.GameUI).forEach(function (k) {
+      if (window.GameUI[k].bind) window.GameUI[k].bind(H);
+    });
+  }
   if (window.Solitaire) window.Solitaire.init();
   connect();
   setInterval(function () { if (S.connected) send({ t: 'ping' }); }, 25000);

@@ -29,6 +29,75 @@ function playSome(room, ids, steps) {
   for (let i = 0; i < steps; i++) {
     const g = room.engine;
     if (!g.handActive) break;
+    if (room.mode === 'golf') {
+      if (g.turnIndex < 0) break;
+      const p = g.players[g.turnIndex];
+      if (g.stage === 'shooting') { g.stepSim(); continue; }
+      const h = g.hole;
+      const ang = Math.atan2(h.cup.y - p.y, h.cup.x - p.x) * 180 / Math.PI;
+      g.act(p.id, 'shoot', { angle: ang, power: 0.4 });
+      g.stepSim();
+      continue;
+    }
+    if (room.mode === 'pool') {
+      if (g.turnIndex < 0) break;
+      const p = g.players[g.turnIndex];
+      if (g.stage === 'shooting') { g.stepSim(); continue; }
+      if (g.ballInHand) g.act(p.id, 'place', { x: 500, y: 500 });
+      const obj = g.nearestTarget(p);
+      const cue = g.balls.find(b => b.id === 0);
+      const ang = obj ? Math.atan2(obj.y - cue.y, obj.x - cue.x) * 180 / Math.PI : 0;
+      g.act(p.id, 'shoot', { angle: ang, power: 0.6 });
+      // Se deja a medias a proposito: asi el guardado pilla una tirada en curso
+      g.stepSim();
+      continue;
+    }
+    if (room.mode === 'domino') {
+      if (g.turnIndex < 0) break;
+      const p = g.players[g.turnIndex];
+      const you = g.youState(p.id);
+      const jug = you.hand.map((t, k) => t.sides.length ? k : -1).filter(k => k >= 0);
+      if (jug.length) g.act(p.id, 'play', { index: jug[0], side: you.hand[jug[0]].sides[0] });
+      else if (you.canDraw) g.act(p.id, 'draw');
+      else g.act(p.id, 'pass');
+      continue;
+    }
+    if (room.mode === 'liar') {
+      if (g.stage === 'drink') {
+        const p = g.getPlayer(g.drinker);
+        const libres = p.glasses.map((v, k) => v ? k : -1).filter(k => k >= 0);
+        g.act(p.id, 'drink', libres[0]);
+        continue;
+      }
+      if (g.turnIndex < 0) break;
+      const p = g.players[g.turnIndex];
+      const you = g.youState(p.id);
+      if (!p.hand.length && you.canAccuse) { g.act(p.id, 'liar'); continue; }
+      if (i % 4 === 3 && you.canAccuse) { g.act(p.id, 'liar'); continue; }
+      if (p.hand.length) g.act(p.id, 'play', [0]);
+      continue;
+    }
+    if (room.mode === 'uno') {
+      if (g.turnIndex < 0) break;
+      const p = g.players[g.turnIndex];
+      const you = g.youState(p.id);
+      if (you.mustChooseColor) { g.act(p.id, 'color', 'r'); continue; }
+      const jug = you.hand.map((c, k) => c.playable ? k : -1).filter(k => k >= 0);
+      if (you.hasDrawn) { g.act(p.id, jug.length ? 'play' : 'pass', jug[0]); continue; }
+      if (jug.length) g.act(p.id, 'play', jug[0]); else g.act(p.id, 'draw');
+      continue;
+    }
+    if (room.mode === 'flip7') {
+      if (g.awaitTarget) {
+        const by = g.getPlayer(g.awaitTarget.byId);
+        const you = g.youState(by.id);
+        if (you.targets.length) g.act(by.id, 'target', you.targets[0].id);
+        continue;
+      }
+      if (g.turnIndex < 0) break;
+      g.act(g.players[g.turnIndex].id, i % 2 ? 'hit' : 'stay');
+      continue;
+    }
     if (room.mode === 'blackjack') {
       if (g.stage === 'betting') {
         for (const id of ids) { const p = g.getPlayer(id); if (p && p.inRound && !p.betPlaced) g.placeBet(id, 50); }
@@ -50,7 +119,7 @@ function playSome(room, ids, steps) {
   }
 }
 
-for (const mode of ['holdem', 'draw', 'blackjack']) {
+for (const mode of ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf']) {
   console.log(`\n== Modo ${mode} ==`);
   const { mgr, room, ids } = buildRoom(mode);
   playSome(room, ids, 4);
@@ -84,7 +153,33 @@ for (const mode of ['holdem', 'draw', 'blackjack']) {
   // Mazo intacto: ni cartas repetidas ni perdidas
   const e = room2.engine;
   const seen = [];
-  if (mode === 'blackjack') {
+  if (mode === 'golf') {
+    const Golf = require('../public/js/golf-sim.js');
+    for (const p of e.players) {
+      if (p.strokes > Golf.MAX_STROKES + 1) seen.push('x', 'x');
+      if (!(p.x >= 0 && p.x <= Golf.W && p.y >= 0 && p.y <= Golf.H)) seen.push('y', 'y');
+    }
+  } else if (mode === 'pool') {
+    if (e.balls.length !== 16) seen.push('x', 'x');
+    const ids2 = e.balls.map(b => b.id).sort((a, b) => a - b).join(',');
+    if (ids2 !== '0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15') seen.push('y', 'y');
+    const fuera = e.balls.filter(b => !b.in).some(b => b.x < 20 || b.x > 1980 || b.y < 20 || b.y > 980);
+    if (fuera) seen.push('z', 'z');
+  } else if (mode === 'domino') {
+    const total = e.players.reduce((s, p) => s + p.hand.length, 0) + e.board.length + e.boneyard.length;
+    if (total !== 28) seen.push('x', 'x');
+    for (let k = 1; k < e.board.length; k++) if (e.board[k - 1].b !== e.board[k].a) seen.push('y', 'y');
+  } else if (mode === 'liar') {
+    for (const p of e.players) if (p.alive && p.glasses.filter(Boolean).length === 0) seen.push('z', 'z');
+  } else if (mode === 'uno') {
+    const total = e.players.reduce((s, p) => s + p.hand.length, 0) + e.deck.length + e.discard.length;
+    if (total !== 108) seen.push('x', 'x');
+  } else if (mode === 'flip7') {
+    // En Flip 7 lo que no puede repetirse son los numeros dentro de una misma mano
+    for (const p of e.players) {
+      if (new Set(p.numbers).size !== p.numbers.length) seen.push('dup', 'dup');
+    }
+  } else if (mode === 'blackjack') {
     for (const p of e.players) for (const h of (p.hands || [])) seen.push(...h.cards.map(c => c.r + c.s));
     seen.push(...(e.dealer.cards || []).map(c => c.r + c.s));
   } else {
