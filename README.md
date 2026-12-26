@@ -1,7 +1,7 @@
 # Card Madness
 
 Juegos de cartas online con estética pixel-art. Salas públicas y privadas de hasta
-**5 jugadores**, chat con texto e imágenes y diez juegos:
+**5 jugadores**, chat con texto e imágenes y once juegos:
 
 | Juego | Jugadores | Descripción |
 |---|---|---|
@@ -14,6 +14,7 @@ Juegos de cartas online con estética pixel-art. Salas públicas y privadas de h
 | **Dominó** | 2–4 | Doble seis, pozo y rondas hasta 100 puntos |
 | **Billar** | 1–4 | Bola 8 por equipos, con física de verdad |
 | **Minigolf** | 1–5 | Recorrido de nueve hoyos con arena, agua y topes |
+| **Air hockey** | 2–4 | Dos equipos, partido a 7 goles o cinco minutos |
 | **Solitario** | 1 | El Klondike clásico, sin sala ni espera |
 
 ---
@@ -132,6 +133,14 @@ Para saber tu IP local: `ipconfig` en Windows, `ifconfig` o `ip a` en macOS y Li
 - Límite de **ocho golpes** por hoyo; quien no emboque se lleva nueve.
 - El contorno de cada hoyo no está escrito a mano: se calcula a partir de los rectángulos
   jugables, así que no puede quedar un hueco por el que la bola se escape.
+
+**Air hockey**
+- De 2 a 4 jugadores en **dos equipos**: con tres sale dos contra uno.
+- Cada uno mueve su mazo por su mitad arrastrando el dedo o el ratón. Cuanto más rápido
+  lo muevas al tocar el disco, más fuerte sale.
+- El disco entra solo si pasa entero por la boca de la portería; si da en el poste, rebota.
+- Partido a **7 goles** o **cinco minutos**. Si se acaba el tiempo con empate, **gol de oro**.
+- Tras cada gol el disco sale hacia quien ha encajado.
 
 **Solitario**
 - Klondike con **roba 1** o **roba 3**, pasadas ilimitadas.
@@ -592,7 +601,7 @@ Las fichas iniciales (1000) y las ciegas (10/20) están en `server/engine.js`, e
 npm test
 ```
 
-Doce suites:
+Trece suites:
 
 1. **Evaluador y mazo** (32 comprobaciones): todas las categorías de mano, la escalera
    A-2-3-4-5, desempates por kicker, mejor mano entre 7 cartas, integridad del mazo y
@@ -626,10 +635,15 @@ Doce suites:
     campo, todos los hoyos embocables dentro del par, la arena frenando, el agua con su
     castigo, la bola saltando el hoyo si llega demasiado rápida, y tres recorridos completos
     jugados por bots.
-11. **Guardado y recuperación** (92 comprobaciones): guarda una partida a medias en los
-    nueve modos (incluida una tirada de billar a medias), la recupera en un proceso nuevo y comprueba que el estado es idéntico y
+11. **Air hockey** (64 comprobaciones): el disco sin escaparse de la pista en 40 trayectorias
+    distintas ni cuando un mazo lo aplasta contra la banda, el poste devolviéndolo, el mazo
+    sin pasar de la línea central en 1.200 posiciones probadas, el reparto en equipos, que
+    solo el anfitrión cante goles y solo del saque en curso, el relevo de anfitrión, el gol
+    de oro y tres partidos completos simulados con la física de verdad.
+12. **Guardado y recuperación** (102 comprobaciones): guarda una partida a medias en los
+    los diez modos (incluida una tirada de billar a medias), la recupera en un proceso nuevo y comprueba que el estado es idéntico y
    que la partida puede continuar. Es lo que respalda la hibernación en Cloudflare.
-12. **Integración**: arranca el servidor real y conecta clientes WebSocket para probar
+13. **Integración**: arranca el servidor real y conecta clientes WebSocket para probar
    el lobby, los códigos privados, el límite de 5 jugadores, el chat, la privacidad de
    las cartas, las validaciones de turno y el flujo completo de cada juego.
 
@@ -663,6 +677,7 @@ server/
   domino.js      Motor de dominó: fichas, extremos, pozo y cierres
   pool.js        Motor de billar: reglas de la bola 8, equipos y faltas
   golf.js        Motor de minigolf: recorrido, turnos, tarjeta y castigos
+  hockey.js      Motor de air hockey: equipos, marcador, saques y reloj
   rooms.js       Salas, lobby, chat, temporizadores y guardado del estado
   protocol.js    Mensajes cliente-servidor, independiente del transporte
   index.js       Servidor Node: HTTP + WebSocket
@@ -678,10 +693,11 @@ public/
   js/evaluator.js    Evaluador en el cliente, solo para mostrarte tu mano
   js/solitaire.js    El solitario entero, en el navegador
   js/games/*.js      Un módulo de interfaz por juego nuevo (flip7, uno, liar,
-                     domino, pool, golf)
+                     domino, pool, golf, hockey)
   js/pool-sim.js     La física del billar. Este archivo lo cargan los dos lados:
                      el servidor con require() y el navegador con <script>
   js/golf-sim.js     Lo mismo para el minigolf: recorrido de nueve hoyos y física
+  js/hockey-sim.js   Pista y física del air hockey, también compartidas
 ```
 
 ### La física del billar
@@ -702,6 +718,29 @@ dispone de 10 ms de CPU, y un saque a plena potencia tarda más la primera vez, 
 motor de JavaScript lo optimice. Cada tramo son 120 pasos (unos 4 ms en el peor caso medido
 sobre `workerd`) y un saque completo son siete tramos encadenados. Mientras tanto el cliente ya
 está animando, así que no se nota.
+
+### El air hockey es distinto
+
+Los otros dos juegos con física son por turnos: se calcula la tirada entera y se manda el
+resultado. El air hockey es en tiempo real y eso no vale, así que el reparto es otro:
+
+- **Tu mazo lo mueves tú** y se dibuja al instante, sin pasar por el servidor. Tu posición
+  sale veinte veces por segundo por un canal aparte (`t:'rt'`), que no toca el estado de la
+  sala ni queda en el registro.
+- **El disco lo lleva el navegador de uno de vosotros** (el anfitrión, que sale indicado en la
+  barra lateral) y manda una foto quince veces por segundo. Los demás también calculan la
+  física por su cuenta para que se vea fluido y van corrigiendo hacia esas fotos.
+- **El marcador es del servidor.** El anfitrión canta el gol, pero el servidor solo lo acepta
+  si viene de él, con el partido en juego y referido al saque en curso. Nadie puede inventarse
+  un resultado desde su navegador.
+
+El motivo vuelve a ser el plan gratuito de Cloudflare: un bucle de física a 30 o 60 pasos por
+segundo dentro del Durable Object gastaría una invocación por paso, y además las alarmas de
+Cloudflare no sirven para disparar cada 30 milisegundos, están pensadas para segundos. Con
+este reparto un partido de cuatro minutos cuesta unas mil peticiones en vez de varias decenas
+de miles.
+
+Si el anfitrión se desconecta, el relevo es automático y se repite el saque.
 
 ```
   js/app.js          Conexión, pantallas y lógica de interfaz

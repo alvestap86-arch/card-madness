@@ -29,6 +29,14 @@ function playSome(room, ids, steps) {
   for (let i = 0; i < steps; i++) {
     const g = room.engine;
     if (!g.handActive) break;
+    if (room.mode === 'hockey') {
+      if (g.stage === 'countdown' || g.stage === 'goal') { g.handleTimeout(); continue; }
+      if (g.stage === 'playing') {
+        g.lastGoalAt = 0;
+        g.act(g.hostId, 'goal', { team: i % 2, faceoff: g.faceoff });
+      }
+      continue;
+    }
     if (room.mode === 'golf') {
       if (g.turnIndex < 0) break;
       const p = g.players[g.turnIndex];
@@ -119,7 +127,7 @@ function playSome(room, ids, steps) {
   }
 }
 
-for (const mode of ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf']) {
+for (const mode of ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf', 'hockey']) {
   console.log(`\n== Modo ${mode} ==`);
   const { mgr, room, ids } = buildRoom(mode);
   playSome(room, ids, 4);
@@ -153,7 +161,10 @@ for (const mode of ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domi
   // Mazo intacto: ni cartas repetidas ni perdidas
   const e = room2.engine;
   const seen = [];
-  if (mode === 'golf') {
+  if (mode === 'hockey') {
+    if (e.scores[0] < 0 || e.scores[1] < 0) seen.push('x', 'x');
+    if (e.handActive && !e.hostId) seen.push('y', 'y');
+  } else if (mode === 'golf') {
     const Golf = require('../public/js/golf-sim.js');
     for (const p of e.players) {
       if (p.strokes > Golf.MAX_STROKES + 1) seen.push('x', 'x');

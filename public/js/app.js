@@ -42,7 +42,7 @@
 
   var lastShownHand = -1;
 
-  var MODE_SHORT = { holdem: "TEXAS HOLD'EM", draw: '5 CARTAS', blackjack: 'BLACKJACK', flip7: 'FLIP 7', uno: 'UNO', liar: 'MENTIROSO', domino: 'DOMINO', pool: 'BILLAR', golf: 'MINIGOLF' };
+  var MODE_SHORT = { holdem: "TEXAS HOLD'EM", draw: '5 CARTAS', blackjack: 'BLACKJACK', flip7: 'FLIP 7', uno: 'UNO', liar: 'MENTIROSO', domino: 'DOMINO', pool: 'BILLAR', golf: 'MINIGOLF', hockey: 'HOCKEY' };
   var MODE_NAME = { holdem: "Texas Hold'em", draw: 'Cinco cartas', blackjack: 'Blackjack' };
 
   var RULES_COMMON =
@@ -213,6 +213,13 @@
         showScreen('home');
         send({ t: 'listRooms' });
         break;
+      case 'rt': {
+        // Mensajes de tiempo real: van directos al modulo del juego, sin
+        // pasar por el estado de la sala ni redibujar nada mas.
+        var ui = S.state && S.state.game ? gameUI(S.state.game.mode) : null;
+        if (ui && ui.net) ui.net(m, H);
+        break;
+      }
       case 'pong': break;
     }
   }
@@ -455,6 +462,11 @@
     if (!g || !you) return;
 
     $('sb-mode').textContent = MODE_SHORT[g.mode] || g.mode.toUpperCase();
+    // Los juegos nuevos reaprovechan estos huecos con otros rotulos, asi que
+    // al volver a una mesa de cartas hay que devolverles el suyo.
+    $('sb-handbox').querySelector('.cap').textContent = 'TU MANO';
+    $('sb-chips').parentElement.querySelector('.cap').textContent = 'TUS FICHAS';
+    $('sb-bet').parentElement.querySelector('.cap').textContent = 'TU APUESTA';
     setNum('sb-pot', g.pot);
     setNum('pot-value', g.pot);
     setNum('sb-chips', you.chips);

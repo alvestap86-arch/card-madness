@@ -1318,6 +1318,60 @@ body {
   .golf-players{ display:none; }
 }
 
+/* ---------------------------------------------------------- AIR HOCKEY */
+.hk-top{ display:flex; align-items:center; gap:10px; justify-content:space-between; flex-wrap:wrap; }
+.hk-players{ display:flex; gap:9px; flex:1 1 auto; min-width:0; flex-wrap:wrap; }
+.hk-team{
+  min-width:0; padding:5px 9px;
+  background:var(--panel-2); border:3px solid var(--line); border-radius:11px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3);
+}
+.hk-team.t0{ border-left:7px solid #3b8ff0; }
+.hk-team.t1{ border-left:7px solid #e0584a; }
+.hk-team-name{
+  font-family:var(--font-pixel); font-size:7px; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;
+}
+.hk-team-players{ display:flex; gap:5px; margin-top:4px; flex-wrap:wrap; }
+.hk-chip{ font-size:13px; color:var(--text); }
+.hk-chip.host::after{ content:' *'; color:var(--gold); }
+
+.hk-scoreboard{
+  display:flex; align-items:center; gap:10px;
+  background:var(--panel-2); border:3px solid var(--line); border-radius:11px;
+  padding:5px 12px; box-shadow:0 4px 0 rgba(0,0,0,.3);
+}
+.hk-score{ font-family:var(--font-pixel); font-size:16px; min-width:18px; text-align:center; }
+.hk-score.s0{ color:#5aa6ff; }
+.hk-score.s1{ color:#ff7a68; }
+.hk-clock{ font-family:var(--font-pixel); font-size:10px; color:var(--gold); min-width:46px; text-align:center; }
+
+.hk-rink-wrap{
+  position:relative; min-height:0; min-width:0;
+  display:flex; align-items:center; justify-content:center;
+}
+#hk-canvas{ display:block; touch-action:none; cursor:none; }
+.hk-msg{
+  font-family:var(--font-pixel); font-size:9px; color:var(--gold);
+  text-align:center; min-height:14px; text-shadow:0 2px 0 rgba(0,0,0,.6);
+}
+.hk-hint{ font-size:13px; color:var(--muted); text-align:center; }
+
+@media (max-width:760px){
+  .hk-team{ padding:4px 7px; }
+  .hk-team-name{ font-size:6.5px; max-width:110px; }
+  .hk-chip{ font-size:11px; }
+  .hk-score{ font-size:13px; }
+  .hk-clock{ font-size:9px; min-width:40px; }
+  .hk-msg{ font-size:8px; }
+  .hk-hint{ font-size:11px; }
+  #hk-canvas{ cursor:default; }
+}
+@media (max-height:460px){
+  .hk-players{ display:none; }
+  .hk-hint{ display:none; }
+}
+
 /* ------------------------------------------------------------- FLIP 7 */
 .f7-players{
   display:flex; gap:10px; justify-content:center; align-items:flex-start;

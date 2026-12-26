@@ -41,12 +41,25 @@ function handleOpen(manager, ws) {
 function handleMessage(manager, ws, raw, onAttach) {
   const now = Date.now();
   ws.msgTimes = (ws.msgTimes || []).filter(t => now - t < 1000);
-  if (ws.msgTimes.length > 40) return;
+  // Tope general, antes incluso de mirar el contenido
+  if (ws.msgTimes.length > 140) return;
   ws.msgTimes.push(now);
 
   let m;
   try { m = JSON.parse(typeof raw === 'string' ? raw : raw.toString()); } catch (_) { return; }
   if (!m || typeof m.t !== 'string') return;
+
+  // El air hockey manda posiciones muchas veces por segundo, asi que tiene su
+  // propio cupo; el resto de mensajes sigue con el limite de siempre.
+  if (m.t === 'rt') {
+    ws.rtTimes = (ws.rtTimes || []).filter(t => now - t < 1000);
+    if (ws.rtTimes.length > 60) return;
+    ws.rtTimes.push(now);
+  } else {
+    ws.slowTimes = (ws.slowTimes || []).filter(t => now - t < 1000);
+    if (ws.slowTimes.length > 40) return;
+    ws.slowTimes.push(now);
+  }
 
   const before = ws.roomId;
   try { dispatch(manager, ws, m); }
@@ -131,6 +144,7 @@ function dispatch(manager, ws, m) {
     case 'setMode':    if (room) room.setMode(ws.playerId, m.mode); break;
     case 'chat':       if (room) room.handleChat(ws.playerId, { text: m.text, image: m.image }); break;
     case 'action':     if (room) room.handleAction(ws.playerId, m.action, m.amount); break;
+    case 'rt':         if (room) room.handleRealtime(ws.playerId, m); break;
     case 'discard':    if (room) room.handleDiscard(ws.playerId, m.indices); break;
     case 'rebuy':      if (room) room.handleRebuy(ws.playerId, !!m.accept); break;
     case 'ping':       sendTo(ws, { t: 'pong', now: Date.now() }); break;

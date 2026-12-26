@@ -14,6 +14,7 @@ const suites = [
   ['Motor de Domino', 'domino.js'],
   ['Motor de billar y fisica', 'pool.js'],
   ['Motor de minigolf y recorrido', 'golf.js'],
+  ['Motor de air hockey', 'hockey.js'],
   ['Guardado y recuperacion de salas', 'persist.js'],
   ['Integracion cliente-servidor', 'integration.js']
 ];

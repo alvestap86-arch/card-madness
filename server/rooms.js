@@ -12,8 +12,9 @@ const { LiarEngine } = require('./liar');
 const { DominoEngine } = require('./domino');
 const { PoolEngine } = require('./pool');
 const { GolfEngine } = require('./golf');
+const { HockeyEngine } = require('./hockey');
 
-const MODES = ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf'];
+const MODES = ['holdem', 'draw', 'blackjack', 'flip7', 'uno', 'liar', 'domino', 'pool', 'golf', 'hockey'];
 const MODE_LABEL = {
   holdem: "Texas Hold'em (2 cartas + mesa)",
   draw: 'Cinco cartas con descarte',
@@ -32,7 +33,8 @@ const ENGINES = {
   liar: LiarEngine,
   domino: DominoEngine,
   pool: PoolEngine,
-  golf: GolfEngine
+  golf: GolfEngine,
+  hockey: HockeyEngine
 };
 function makeEngine(mode, emit) {
   const Cls = ENGINES[mode];
@@ -369,6 +371,54 @@ class Room {
         this.broadcastState();
       }
     } catch (e) { console.error('[timer]', kind, e); }
+  }
+
+  /**
+   * Canal de tiempo real del air hockey. No guarda nada ni toca el estado de
+   * la sala: solo reparte a los demas la posicion del mazo de quien escribe,
+   * o la del disco si es el anfitrion. Va aparte de 'action' justamente para
+   * que estos mensajes, que son muchos y efimeros, no provoquen un reenvio
+   * del estado completo ni queden en el registro.
+   */
+  handleRealtime(playerId, m) {
+    if (this.phase !== 'playing') return;
+    if (this.mode !== 'hockey') return;
+    const p = this.engine.getPlayer(playerId);
+    if (!p) return;
+
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+    const k = m.k;
+
+    if (k === 'm') {
+      const x = num(m.x), y = num(m.y);
+      if (x === null || y === null) return;
+      this.broadcastExcept(playerId, { t: 'rt', k: 'm', id: playerId, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+      return;
+    }
+
+    if (k === 'p') {
+      // Solo el anfitrion lleva el disco
+      if (playerId !== this.engine.hostId) return;
+      const x = num(m.x), y = num(m.y), vx = num(m.vx), vy = num(m.vy);
+      if (x === null || y === null || vx === null || vy === null) return;
+      this.broadcastExcept(playerId, {
+        t: 'rt', k: 'p', id: playerId,
+        x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10,
+        vx: Math.round(vx), vy: Math.round(vy),
+        f: Number(m.f) || 0
+      });
+    }
+  }
+
+  /** Manda un mensaje a todos menos a uno. */
+  broadcastExcept(playerId, msg) {
+    const raw = JSON.stringify(msg);
+    for (const [pid, c] of this.clients) {
+      if (pid === playerId) continue;
+      if (c && c.ws && c.ws.readyState === 1) {
+        try { c.ws.send(raw); } catch (_) {}
+      }
+    }
   }
 
   handleAction(playerId, action, amount) {
